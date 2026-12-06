@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Linking from 'expo-linking'
 import { useRouter } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -66,10 +66,25 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
   // Default selection once data is ready: only dead/dust/empty (never healthy, thin or unchecked).
   const defaultSelected = useMemo(() => {
     if (p.accountsQ.isLoading || p.isMarketLoading || !p.accountsQ.data) return new Set<string>()
-    const focusRow = focus ? p.rows.find((r) => r.pubkey === focus && !r.blocker) : undefined
-    return new Set(focusRow ? [focusRow.pubkey] : p.rows.filter((r) => r.recommended).map((r) => r.pubkey))
+    if (focus) {
+      // Opened from a token's detail page: pre-select only that account, and only if it's recommended.
+      // Anything else goes through the same "Select anyway" warning as a manual tap (effect below).
+      const focusRow = p.rows.find((r) => r.pubkey === focus && !r.blocker)
+      return new Set(focusRow?.recommended ? [focusRow.pubkey] : [])
+    }
+    return new Set(p.rows.filter((r) => r.recommended).map((r) => r.pubkey))
   }, [p.accountsQ.isLoading, p.isMarketLoading, p.accountsQ.data, p.rows, focus])
   const selected = userSelected ?? defaultSelected
+  const dataReady = !p.accountsQ.isLoading && !p.isMarketLoading && !!p.accountsQ.data
+
+  const focusPrompted = useRef(false)
+  useEffect(() => {
+    if (!focus || focusPrompted.current || !dataReady) return
+    const row = p.rows.find((r) => r.pubkey === focus)
+    if (!row || row.blocker || row.recommended) return
+    focusPrompted.current = true
+    confirmRiskySelection(row, () => setSelected(new Set([row.pubkey])))
+  }, [focus, dataReady, p.rows])
 
   const sections = useMemo(
     () =>
@@ -97,30 +112,8 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
       setSelected(next)
       return
     }
-    const { symbol } = tokenLabel(r)
     if (!r.recommended) {
-      Alert.alert(
-        `Burn ${symbol}?`,
-        r.grade === 'unchecked'
-          ? 'TailSweep could not check this token with CoinGecko. Only burn it if you are sure it is worthless.'
-          : isLikelyNft(r)
-            ? `${symbol} looks like an NFT (a single unit). Burning destroys it forever – only continue if you are sure it is worthless.`
-            : r.nonTransferable
-              ? `${symbol} is a non-transferable (soulbound) token, e.g. a membership or device credential. Burning it cannot be undone.`
-              : r.grade === 'dead' && r.valueUsd === null
-                ? `CoinGecko has no price for ${symbol}, so its value is unknown – NFTs, LP tokens and new tokens look like this. Only burn it if you are sure it is worthless.`
-                : r.grade === 'dead'
-                  ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatValue(r.valueUsd)}. Check the exit on its detail page before burning.`
-                  : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatValue(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
-        [
-          { style: 'cancel', text: 'Keep it' },
-          {
-            onPress: () => setSelected(new Set(selected).add(r.pubkey)),
-            style: 'destructive',
-            text: 'Select anyway',
-          },
-        ],
-      )
+      confirmRiskySelection(r, () => setSelected(new Set(selected).add(r.pubkey)))
       return
     }
     next.add(r.pubkey)
@@ -145,6 +138,7 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
         clusterKind: subject.clusterKind,
         onPhase: setPhase,
         owner: subject.owner,
+        protectedMints: p.sgtMints,
         rpcUrl: subject.rpcUrl,
         signTransactions: (txs) => signTransactions(txs),
         targets,
@@ -538,6 +532,13 @@ function SweepResultView({
           SOL balance {formatSol(result.balanceBefore)} → {formatSol(result.balanceAfter)}
         </Text>
       </View>
+      {result.skipped.length > 0 ? (
+        <Banner
+          message={`${result.skipped.map((s) => `${s.label}: ${s.reason}`).join('\n')}\nNothing was burned or closed for ${result.skipped.length === 1 ? 'it' : 'them'}.`}
+          title={`${result.skipped.length} account${result.skipped.length === 1 ? ' was' : 's were'} skipped – the network refused to close ${result.skipped.length === 1 ? 'it' : 'them'}`}
+          tone="warning"
+        />
+      ) : null}
       {result.batches.map((b) => (
         <Card className="gap-2" key={b.index}>
           <View className="flex-row items-center gap-2">
@@ -591,4 +592,25 @@ function SweepResultView({
       </AppButton>
     </ScrollView>
   )
+}
+
+/** The one warning every non-recommended selection goes through (manual tap or "Burn & close" from detail). */
+function confirmRiskySelection(r: PortfolioRow, onConfirm: () => void) {
+  const { symbol } = tokenLabel(r)
+  const message =
+    r.grade === 'unchecked'
+      ? 'TailSweep could not check this token with CoinGecko. Only burn it if you are sure it is worthless.'
+      : isLikelyNft(r)
+        ? `${symbol} looks like an NFT (a single unit). Burning destroys it forever – only continue if you are sure it is worthless.`
+        : r.nonTransferable
+          ? `${symbol} is a non-transferable (soulbound) token, e.g. a membership or device credential. Burning it cannot be undone.`
+          : r.grade === 'dead' && r.valueUsd === null
+            ? `CoinGecko has no price for ${symbol}, so its value is unknown – NFTs, LP tokens and new tokens look like this. Only burn it if you are sure it is worthless.`
+            : r.grade === 'dead'
+              ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatValue(r.valueUsd)}. Check the exit on its detail page before burning.`
+              : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatValue(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`
+  Alert.alert(`Burn ${symbol}?`, message, [
+    { style: 'cancel', text: 'Keep it' },
+    { onPress: onConfirm, style: 'destructive', text: 'Select anyway' },
+  ])
 }

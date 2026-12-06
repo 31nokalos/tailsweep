@@ -28,6 +28,8 @@ export interface SweepResult {
   batches: SweepBatchResult[]
   balanceBefore: bigint
   balanceAfter: bigint
+  /** Accounts dropped before signing because simulation showed they can't be burned/closed. */
+  skipped: SweepSkipped[]
 }
 
 export class SweepError extends Error {
@@ -104,11 +106,72 @@ export async function simulateOrThrow(
   }
 }
 
-function simulate(rpc: AppRpc, tx: Transaction, batch: readonly SweepTarget[], label: (t: SweepTarget) => string) {
-  return simulateOrThrow(rpc, tx, (instructionIndex) => {
-    const ti = instructionIndex === null ? null : targetIndexForInstruction(instructionCounts(batch), instructionIndex)
-    return ti !== null ? `${label(batch[ti])}: ` : ''
-  })
+/** Simulates one sweep batch; on failure returns the offending account's index (if attributable) and why. */
+async function simulateBatch(
+  rpc: AppRpc,
+  tx: Transaction,
+  batch: readonly SweepTarget[],
+): Promise<{ targetIndex: number | null; message: string } | null> {
+  const sim = await rpc
+    .simulateTransaction(getBase64EncodedWireTransaction(tx), {
+      commitment: 'confirmed',
+      encoding: 'base64',
+      replaceRecentBlockhash: true,
+      sigVerify: false,
+    })
+    .send()
+  if (!sim.value.err) return null
+  const { instructionIndex, message } = describeInstructionError(sim.value.err)
+  const targetIndex =
+    instructionIndex === null ? null : targetIndexForInstruction(instructionCounts(batch), instructionIndex)
+  return { message, targetIndex }
+}
+
+export interface SweepSkipped {
+  target: SweepTarget
+  label: string
+  reason: string
+}
+
+/**
+ * Pre-flight every batch. An account the chain refuses to burn/close (e.g. frozen since the list was
+ * loaded) is dropped and its batch re-simulated without it, so one bad account doesn't block the rest.
+ * Failures that can't be pinned on a single account still abort before anything is signed.
+ */
+export async function simulateAndPrune({
+  batches,
+  build,
+  label,
+  rpc,
+}: {
+  batches: readonly SweepTarget[][]
+  build: (batch: SweepTarget[]) => Transaction
+  label: (t: SweepTarget) => string
+  rpc: AppRpc
+}): Promise<{ batches: SweepTarget[][]; skipped: SweepSkipped[] }> {
+  const kept: SweepTarget[][] = []
+  const skipped: SweepSkipped[] = []
+  for (const original of batches) {
+    let batch = [...original]
+    while (batch.length > 0) {
+      const failure = await simulateBatch(rpc, build(batch), batch)
+      if (!failure) {
+        kept.push(batch)
+        break
+      }
+      if (failure.targetIndex === null) {
+        throw new SweepError(`Simulation failed – ${failure.message}. Nothing was signed.`, 'simulating')
+      }
+      const bad = batch[failure.targetIndex]
+      skipped.push({ label: label(bad), reason: failure.message, target: bad })
+      batch = batch.filter((_, i) => i !== failure.targetIndex)
+    }
+  }
+  if (kept.length === 0) {
+    const why = skipped.map((s) => `${s.label}: ${s.reason}`).join('; ')
+    throw new SweepError(`None of the selected accounts can be swept (${why}). Nothing was signed.`, 'simulating')
+  }
+  return { batches: kept, skipped }
 }
 
 /** Polls signature statuses until every signature is confirmed/failed or the blockhash expires. */
@@ -146,6 +209,7 @@ export async function executeSweep({
   label,
   onPhase,
   owner,
+  protectedMints,
   rpcUrl,
   signTransactions,
   targets,
@@ -154,6 +218,8 @@ export async function executeSweep({
   label: (t: SweepTarget) => string
   onPhase: (phase: SweepPhase) => void
   owner: string
+  /** Extra never-burn mints (the wallet's Seeker Genesis Tokens), on top of the hard-coded list. */
+  protectedMints?: ReadonlySet<string>
   rpcUrl: string
   signTransactions: (txs: Transaction[]) => Promise<Transaction[]>
   targets: SweepTarget[]
@@ -162,19 +228,26 @@ export async function executeSweep({
   const rpc = getRpc(rpcUrl)
   onPhase('preparing')
   await assertCluster(rpc, clusterKind)
-  const batches = planSweepBatches(targets)
   const [{ value: latestBlockhash }, { value: balanceBefore }] = await Promise.all([
     rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(),
     rpc.getBalance(address(owner), { commitment: 'confirmed' }).send(),
   ])
-  const txs = buildSweepTransactions(batches, owner, latestBlockhash)
+  const build = (batch: SweepTarget[]) => buildSweepTransactions([batch], owner, latestBlockhash, protectedMints)[0]
+  // Builds every batch once up front so a protected token aborts before any RPC simulation.
+  const planned = planSweepBatches(targets)
+  try {
+    planned.forEach(build)
+  } catch (e) {
+    throw new SweepError(`${e instanceof Error ? e.message : String(e)} Nothing was signed.`, 'preparing')
+  }
+
+  onPhase('simulating')
+  const { batches, skipped } = await simulateAndPrune({ batches: planned, build, label, rpc })
+  const txs = batches.map(build)
   const fees = BigInt(txs.length) * BASE_FEE_LAMPORTS
   if (balanceBefore < fees) {
     throw new SweepError(`Your wallet needs at least ${formatSol(fees)} to pay the network fee.`, 'preparing')
   }
-
-  onPhase('simulating')
-  for (let i = 0; i < txs.length; i++) await simulate(rpc, txs[i], batches[i], label)
 
   onPhase('signing')
   const signed = decodeSigned(await signTransactions(txs), txs.length, owner)
@@ -201,5 +274,5 @@ export async function executeSweep({
     }
   }
   const { value: balanceAfter } = await rpc.getBalance(address(owner), { commitment: 'confirmed' }).send()
-  return { balanceAfter, balanceBefore, batches: results }
+  return { balanceAfter, balanceBefore, batches: results, skipped }
 }
