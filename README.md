@@ -43,7 +43,8 @@ answers three questions:
   chart from the top pool's 4h OHLCV candles, and an **exit check** with a traffic light:
   impact ≈ _v / (R/2 + v)_ (constant product; _v_ = position, _R_ = top-pool reserve), plus "sellable at ≤ 1% impact".
 - **Sweep.** Pre-selects only dead, dust and empty accounts (never healthy, thin or unchecked tokens, and never a "dead"
-  token still quoted at ≥ $1). Every transaction is simulated first. Then a strong confirmation ("Burning is permanent",
+  token still quoted at ≥ $1; on mainnet never a balance without a price, and never an NFT or soulbound token). The RPC's
+  genesis hash is checked against the selected network before anything is built. Every transaction is simulated first. Then a strong confirmation ("Burning is permanent",
   value forfeited, rent returned). All batches are signed in **one** MWA request, and the results come with
   Solana Explorer and Solscan links (with the cluster parameter). Handles SPL Token **and Token-2022**, wrapped SOL
   (close only, never burned), frozen accounts, foreign close authorities and withheld transfer fees.
