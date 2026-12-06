@@ -1,0 +1,169 @@
+{
+ "data": [
+  {
+   "id": "solana_5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.000001750553178",
+    "base_token_price_native_currency": "0.0000000307686646783658",
+    "quote_token_price_usd": "56.906654515708043371042497401",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.00000003076866468",
+    "quote_token_price_base_token": "32500597.9444771",
+    "address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+    "name": "Bonk / SOL",
+    "pool_created_at": "2026-05-01T00:00:04Z",
+    "token_price_usd": "0.000001750553178",
+    "fdv_usd": "154038636.77853",
+    "market_cap_usd": "154038636.787369",
+    "price_change_percentage": {
+     "m5": "-0.65",
+     "m15": "-0.354",
+     "m30": "0.048",
+     "h1": "0.23",
+     "h6": "6.51",
+     "h24": "-7.51"
+    },
+    "volume_usd": {
+     "m5": "817.1504851962",
+     "m15": "2760.1255023267",
+     "m30": "4691.3629285156",
+     "h1": "8646.2171109024",
+     "h6": "64173.0024282343",
+     "h24": "754241.248092015"
+    },
+    "reserve_in_usd": "172716.5308"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.000001760751242",
+    "base_token_price_native_currency": "0.0000000308222009769331",
+    "quote_token_price_usd": "1.00130970426454773682948793158539622225123004721835324886331",
+    "quote_token_price_native_currency": "0.017535663096582",
+    "base_token_price_quote_token": "0.000001757686653",
+    "quote_token_price_base_token": "568929.620233981",
+    "address": "31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+    "name": "Bonk / USDC",
+    "pool_created_at": "2026-05-01T01:08:20Z",
+    "token_price_usd": "0.000001760751242",
+    "fdv_usd": "154936007.904459",
+    "market_cap_usd": "154936007.913349",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0.089",
+     "m30": "-0.283",
+     "h1": "0.51",
+     "h6": "6.24",
+     "h24": "-6.81"
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "2924.3814339218",
+     "m30": "5655.6854814308",
+     "h1": "6624.259818615",
+     "h6": "26366.8734457058",
+     "h24": "123924.872434131"
+    },
+    "reserve_in_usd": "173149.6793"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_5Dp922oSaj9rdLHTxZzq1B7QV7KmwY7U7K1JNCRhc45J",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.000001757880752",
+    "base_token_price_native_currency": "0.0000000308222009769331",
+    "quote_token_price_usd": "1.00056598726564",
+    "quote_token_price_native_currency": "0.017535331007109",
+    "base_token_price_quote_token": "0.000001757719941",
+    "quote_token_price_base_token": "568918.845874511",
+    "address": "5Dp922oSaj9rdLHTxZzq1B7QV7KmwY7U7K1JNCRhc45J",
+    "name": "Bonk / USDC",
+    "pool_created_at": "2026-06-16T19:28:58Z",
+    "token_price_usd": "0.000001757880752",
+    "fdv_usd": "154683421.252398",
+    "market_cap_usd": "154683421.261273",
+    "price_change_percentage": {
+     "m5": "0.16",
+     "m15": "-0.164",
+     "m30": "-0.103",
+     "h1": "0.62",
+     "h6": "7.97",
+     "h24": "-7.26"
+    },
+    "volume_usd": {
+     "m5": "100.0813382197",
+     "m15": "1115.22402201",
+     "m30": "3273.3098144813",
+     "h1": "5395.616958415",
+     "h6": "90170.8459760072",
+     "h24": "244675.619454166"
+    },
+    "reserve_in_usd": "59232.3769"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "zerofi",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ]
+}
