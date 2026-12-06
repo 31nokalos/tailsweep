@@ -15,6 +15,7 @@ import { executeSweep, type SweepPhase, type SweepResult } from '@/features/swee
 import { isWalletCancellation, walletErrorMessage } from '@/features/wallet/wallet-errors'
 import { explorerUrl, solscanUrl } from '@/lib/explorer'
 import { formatAmount, formatSol, formatValue, lamportsToSol, shortAddress } from '@/lib/format'
+import { isLikelyNft } from '@/lib/grading'
 import { estimateSweep, type SweepTarget } from '@/lib/sweep'
 import { AppButton, Banner, Card, CoinGeckoAttribution, GradeChip, SkeletonRow, TokenLogo } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
@@ -25,7 +26,7 @@ const GROUPS: { key: Group; title: string; hint: string }[] = [
   {
     key: 'review',
     title: 'Review first',
-    hint: 'No 24h volume, but still quoted at $1 or more – check the exit before burning',
+    hint: 'Unknown value (no price, NFT, soulbound) or still quoted at $1 or more – check before burning',
   },
   { key: 'unchecked', title: 'Unchecked', hint: 'No market data yet – select only if you know it is junk' },
   { key: 'valuable', title: 'Has real liquidity', hint: 'Healthy or thin tokens – sell them instead of burning' },
@@ -82,6 +83,10 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
   const forfeited = chosen.reduce((s, r) => s + (r.valueUsd ?? 0), 0)
   const burnCount = chosen.filter((r) => r.amountRaw > 0n).length
   const risky = chosen.filter((r) => r.grade === 'healthy' || r.grade === 'thin' || (r.valueUsd ?? 0) >= 1)
+  // Balances whose value is unknown: "Value forfeited" can't include them.
+  const unknownValue = chosen.filter(
+    (r) => r.amountRaw > 0n && (r.valueUsd === null || r.nonTransferable || isLikelyNft(r)) && !risky.includes(r),
+  )
   const solPrice = p.solPriceQ.data?.usd ?? null
 
   function toggle(r: PortfolioRow) {
@@ -98,9 +103,15 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
         `Burn ${symbol}?`,
         r.grade === 'unchecked'
           ? 'TailSweep could not check this token with CoinGecko. Only burn it if you are sure it is worthless.'
-          : r.grade === 'dead'
-            ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatValue(r.valueUsd)}. Check the exit on its detail page before burning.`
-            : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatValue(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
+          : isLikelyNft(r)
+            ? `${symbol} looks like an NFT (a single unit). Burning destroys it forever – only continue if you are sure it is worthless.`
+            : r.nonTransferable
+              ? `${symbol} is a non-transferable (soulbound) token, e.g. a membership or device credential. Burning it cannot be undone.`
+              : r.grade === 'dead' && r.valueUsd === null
+                ? `CoinGecko has no price for ${symbol}, so its value is unknown – NFTs, LP tokens and new tokens look like this. Only burn it if you are sure it is worthless.`
+                : r.grade === 'dead'
+                  ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatValue(r.valueUsd)}. Check the exit on its detail page before burning.`
+                  : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatValue(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
         [
           { style: 'cancel', text: 'Keep it' },
           {
@@ -131,6 +142,7 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
       const labels = new Map(chosen.map((r) => [r.pubkey, tokenLabel(r).symbol]))
       const res = await executeSweep({
         label: (t) => labels.get(t.pubkey) ?? shortAddress(t.pubkey),
+        clusterKind: subject.clusterKind,
         onPhase: setPhase,
         owner: subject.owner,
         rpcUrl: subject.rpcUrl,
@@ -360,6 +372,13 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                     text={`${estimate.transactions} transaction${estimate.transactions === 1 ? '' : 's'}, one wallet approval · ${subject.clusterLabel}`}
                   />
                 </View>
+                {unknownValue.length > 0 ? (
+                  <Banner
+                    message={`${unknownValue.map((r) => tokenLabel(r).symbol).join(', ')} ha${unknownValue.length === 1 ? 's' : 've'} no market price, so the value you burn is unknown and not counted above.`}
+                    title="Unknown value"
+                    tone="warning"
+                  />
+                ) : null}
                 {risky.length > 0 ? (
                   <Banner
                     message={`${risky.map((r) => tokenLabel(r).symbol).join(', ')} still trade${risky.length === 1 ? 's' : ''} with real liquidity.`}

@@ -43,6 +43,7 @@ export function parseTokenAccount(entry: Json, programAddress: string): TokenAcc
     isNative: Boolean(info.isNative) || info.mint === WRAPPED_SOL_MINT,
     closeAuthority: typeof info.closeAuthority === 'string' ? info.closeAuthority : null,
     withheldAmount: withheld,
+    nonTransferable: extensions.some((e) => e?.extension === 'nonTransferableAccount'),
   }
 }
 

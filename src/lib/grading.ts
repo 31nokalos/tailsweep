@@ -53,9 +53,37 @@ export const PRESELECT_GRADES: ReadonlySet<Grade> = new Set(['dead', 'dust', 'em
  */
 export const PRESELECT_MAX_PAPER_USD = 1
 
-export function isRecommendedForSweep(grade: Grade, valueUsd: number | null, blocker: string | null): boolean {
+/** Facts about the balance that decide whether a "dead"/"dust" grade is safe to pre-select. */
+export interface PreselectFacts {
+  amountRaw: bigint
+  decimals: number
+  /** Token-2022 non-transferable (soulbound) account, e.g. the Seeker Genesis Token. */
+  nonTransferable: boolean
+  /**
+   * Mainnet: a balance without a market price has *unknown* value, not zero value (NFTs, LP tokens,
+   * staking receipts, the user's own mints, tokens CoinGecko hasn't indexed) → never pre-select.
+   * Test clusters have no real value, so unpriced test tokens may still be pre-selected there.
+   */
+  requirePrice: boolean
+}
+
+/** 1 unit with 0 decimals: an NFT (or edition). Never burned by default. */
+export function isLikelyNft(f: Pick<PreselectFacts, 'amountRaw' | 'decimals'>): boolean {
+  return f.decimals === 0 && f.amountRaw === 1n
+}
+
+export function isRecommendedForSweep(
+  grade: Grade,
+  valueUsd: number | null,
+  blocker: string | null,
+  facts: PreselectFacts,
+): boolean {
   if (blocker !== null || !PRESELECT_GRADES.has(grade)) return false
-  return (valueUsd ?? 0) < PRESELECT_MAX_PAPER_USD
+  // Empty accounts: close only, nothing is burned.
+  if (facts.amountRaw === 0n) return true
+  if (isLikelyNft(facts) || facts.nonTransferable) return false
+  if (valueUsd === null || !Number.isFinite(valueUsd)) return !facts.requirePrice
+  return valueUsd < PRESELECT_MAX_PAPER_USD
 }
 
 /**

@@ -5,7 +5,14 @@ import { address, type Signature } from '@solana/kit'
 import { getRpc } from '@/data/rpc'
 import type { Subject } from '@/features/portfolio/subject'
 import { tokenAccountsKey } from '@/features/portfolio/use-portfolio'
-import { confirmAll, decodeSigned, simulateOrThrow, submitSigned, SweepError } from '@/features/sweep/execute-sweep'
+import {
+  assertCluster,
+  confirmAll,
+  decodeSigned,
+  simulateOrThrow,
+  submitSigned,
+  SweepError,
+} from '@/features/sweep/execute-sweep'
 import { buildDemoJunkTransactions, demoJunkCost } from '@/lib/demo-junk'
 import { formatSol } from '@/lib/format'
 
@@ -18,6 +25,7 @@ export function useCreateDemoJunk(subject: Subject | null) {
       if (!subject) throw new Error('Connect a wallet first.')
       if (subject.clusterKind === 'mainnet') throw new Error('Demo tokens are only available on devnet or localnet.')
       const rpc = getRpc(subject.rpcUrl)
+      await assertCluster(rpc, subject.clusterKind)
       const [{ value: latestBlockhash }, { value: balance }] = await Promise.all([
         rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(),
         rpc.getBalance(address(subject.owner), { commitment: 'confirmed' }).send(),

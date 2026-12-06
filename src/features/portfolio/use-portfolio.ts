@@ -33,7 +33,7 @@ export interface PortfolioRow extends TokenAccountInfo {
   grade: Grade
   /** Why this account can't be swept (null = sweepable). */
   blocker: string | null
-  /** Dead/dust/empty, sweepable and quoted below $1 → pre-selected on the sweep screen. */
+  /** Dead/dust/empty, sweepable, priced below $1 (mainnet), not an NFT/soulbound → pre-selected. */
   recommended: boolean
 }
 
@@ -130,13 +130,19 @@ export function usePortfolio(subject: Subject) {
         change24hPct: tokenChange24hPct(market),
         grade,
         blocker,
-        recommended: isRecommendedForSweep(grade, valueUsd, blocker),
+        recommended: isRecommendedForSweep(grade, valueUsd, blocker, {
+          amountRaw: a.amountRaw,
+          decimals: a.decimals,
+          nonTransferable: a.nonTransferable,
+          // Test clusters have no real value; on mainnet "no price" means unknown value.
+          requirePrice: subject.clusterKind === 'mainnet',
+        }),
       }
     })
     out.sort((x, y) => (y.valueUsd ?? -1) - (x.valueUsd ?? -1) || y.uiAmount - x.uiAmount)
     return { rows: out, marketErrors: errors, marketPending: pending }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountsQ.data, chunks, marketKey, skipped, subject.owner])
+  }, [accountsQ.data, chunks, marketKey, skipped, subject.owner, subject.clusterKind])
 
   const summary = useMemo(() => summarize(rows), [rows])
   const reclaim = useMemo(() => {

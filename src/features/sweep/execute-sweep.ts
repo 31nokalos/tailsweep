@@ -8,6 +8,8 @@ import {
 } from '@solana/kit'
 
 import { type AppRpc, getRpc } from '@/data/rpc'
+import { clusterMismatch } from '@/lib/cluster-check'
+import type { ClusterKind } from '@/lib/explorer'
 import { formatSol } from '@/lib/format'
 import { BASE_FEE_LAMPORTS, buildSweepTransactions, planSweepBatches, type SweepTarget } from '@/lib/sweep'
 import { describeInstructionError, targetIndexForInstruction } from '@/lib/tx-errors'
@@ -73,6 +75,13 @@ export async function submitSigned(rpc: AppRpc, signed: Transaction[]) {
   return out
 }
 
+/** Refuses to build anything when the RPC serves a different network than the app shows. */
+export async function assertCluster(rpc: AppRpc, kind: ClusterKind) {
+  const genesis = await rpc.getGenesisHash().send()
+  const problem = clusterMismatch(kind, String(genesis))
+  if (problem) throw new SweepError(`${problem} Nothing was signed.`, 'preparing')
+}
+
 export async function simulateOrThrow(
   rpc: AppRpc,
   tx: Transaction,
@@ -133,6 +142,7 @@ export async function confirmAll(rpc: AppRpc, signatures: Signature[], lastValid
  * 3. submit through the app's own RPC (works on devnet, mainnet and a local validator), then confirm.
  */
 export async function executeSweep({
+  clusterKind,
   label,
   onPhase,
   owner,
@@ -140,6 +150,7 @@ export async function executeSweep({
   signTransactions,
   targets,
 }: {
+  clusterKind: ClusterKind
   label: (t: SweepTarget) => string
   onPhase: (phase: SweepPhase) => void
   owner: string
@@ -150,6 +161,7 @@ export async function executeSweep({
   if (targets.length === 0) throw new SweepError('Select at least one account.', 'preparing')
   const rpc = getRpc(rpcUrl)
   onPhase('preparing')
+  await assertCluster(rpc, clusterKind)
   const batches = planSweepBatches(targets)
   const [{ value: latestBlockhash }, { value: balanceBefore }] = await Promise.all([
     rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(),

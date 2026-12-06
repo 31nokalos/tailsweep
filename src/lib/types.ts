@@ -21,6 +21,8 @@ export interface TokenAccountInfo {
   closeAuthority: string | null
   /** Token-2022 transfer-fee extension: fees withheld in the account block closing it. */
   withheldAmount: bigint
+  /** Token-2022 non-transferable (soulbound) account. */
+  nonTransferable: boolean
 }
 
 export interface PoolInfo {

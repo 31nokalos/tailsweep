@@ -123,6 +123,7 @@ describe('sweepBlocker', () => {
     isNative: false,
     closeAuthority: null,
     withheldAmount: 0n,
+    nonTransferable: false,
     ...over,
   })
   it('allows normal accounts', () => expect(sweepBlocker(acct(), OWNER)).toBeNull())
@@ -169,19 +170,24 @@ describe('explainGrade', () => {
 })
 
 describe('isRecommendedForSweep', () => {
-  it('pre-selects dead, dust and empty when sweepable', () => {
-    expect(isRecommendedForSweep('dead', null, null)).toBe(true)
-    expect(isRecommendedForSweep('dust', 0.3, null)).toBe(true)
-    expect(isRecommendedForSweep('empty', 0, null)).toBe(true)
+  const f = { amountRaw: 5n, decimals: 6, nonTransferable: false, requirePrice: true }
+  it('pre-selects priced dead/dust and empty accounts when sweepable', () => {
+    expect(isRecommendedForSweep('dead', 0.2, null, f)).toBe(true)
+    expect(isRecommendedForSweep('dust', 0.3, null, f)).toBe(true)
+    expect(isRecommendedForSweep('empty', 0, null, { ...f, amountRaw: 0n })).toBe(true)
   })
   it('never pre-selects healthy, thin, unchecked or blocked accounts', () => {
-    expect(isRecommendedForSweep('healthy', 0.1, null)).toBe(false)
-    expect(isRecommendedForSweep('thin', 0.1, null)).toBe(false)
-    expect(isRecommendedForSweep('unchecked', null, null)).toBe(false)
-    expect(isRecommendedForSweep('dead', null, 'Account is frozen')).toBe(false)
+    expect(isRecommendedForSweep('healthy', 0.1, null, f)).toBe(false)
+    expect(isRecommendedForSweep('thin', 0.1, null, f)).toBe(false)
+    expect(isRecommendedForSweep('unchecked', null, null, f)).toBe(false)
+    expect(isRecommendedForSweep('dead', 0.1, 'Account is frozen', f)).toBe(false)
   })
   it('does not pre-select dead tokens that still show a paper value ≥ $1', () => {
-    expect(isRecommendedForSweep('dead', 11_981.65, null)).toBe(false)
-    expect(isRecommendedForSweep('dead', 0.99, null)).toBe(true)
+    expect(isRecommendedForSweep('dead', 11_981.65, null, f)).toBe(false)
+    expect(isRecommendedForSweep('dead', 0.99, null, f)).toBe(true)
+  })
+  it('does not pre-select unpriced balances where value matters (mainnet)', () => {
+    expect(isRecommendedForSweep('dead', null, null, f)).toBe(false)
+    expect(isRecommendedForSweep('dead', null, null, { ...f, requirePrice: false })).toBe(true)
   })
 })
