@@ -47,7 +47,14 @@ answers three questions:
   genesis hash is checked against the selected network before anything is built. Every transaction is simulated first. Then a strong confirmation ("Burning is permanent",
   value forfeited, rent returned). All batches are signed in **one** MWA request, and the results come with
   Solana Explorer and Solscan links (with the cluster parameter). Handles SPL Token **and Token-2022**, wrapped SOL
-  (close only, never burned), frozen accounts, foreign close authorities and withheld transfer fees.
+  (close only, never burned), frozen accounts, foreign close authorities and withheld transfer fees. If simulation shows
+  that one account can't be closed (e.g. it was frozen after the list loaded), that account is skipped and reported, and
+  the rest of the sweep goes ahead. Anything not recommended, including "Burn & close" from a token's detail page,
+  needs an explicit "Select anyway".
+- **Never-burn list.** Wrapped SOL, USDC, USDT, the Seeker Genesis Token group mint and the wallet's own **Seeker Genesis
+  Tokens** (detected on-chain with `@solana-mobile/skr-genesis-token`; each SGT is its own Token-2022 mint) are never
+  burned. Accounts holding them can only be closed when already empty. This is enforced in the selection UI _and_ in the
+  transaction builder ([`src/lib/never-burn.ts`](src/lib/never-burn.ts)).
 - **Signed health report.** Sign a human-readable snapshot (wallet, time, score, grade counts, reclaimable rent,
   "Market data by CoinGecko") with `signMessages`. It's verified on-device and can be shared or copied. It proves wallet
   ownership, **costs nothing and works with 0 SOL**.
