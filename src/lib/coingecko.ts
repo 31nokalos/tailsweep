@@ -124,7 +124,7 @@ export function parseOhlcv(body: unknown): OhlcvPoint[] {
 
 export function ohlcvStats(points: readonly OhlcvPoint[]) {
   if (points.length === 0) return null
-  const first = points[0].o || points[0].c
+  const first = points[0].c // same basis as the chart line (closes)
   const last = points[points.length - 1].c
   let high = -Infinity
   let low = Infinity

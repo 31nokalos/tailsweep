@@ -12,7 +12,7 @@ import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { DemoJunkCard } from '@/features/demo/demo-junk-card'
 import { useWalletSubject } from '@/features/portfolio/subject'
 import { useConnectWallet } from '@/features/wallet/use-connect-wallet'
-import { shortAddress } from '@/lib/format'
+
 import { THRESHOLDS } from '@/lib/grading'
 import { AppButton, Card, COINGECKO_URL, CoinGeckoAttribution, Pill, SectionTitle } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
