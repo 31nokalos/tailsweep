@@ -1,26 +1,32 @@
 {
   "expo": {
+    "name": "TailSweep",
+    "slug": "tailsweep",
+    "version": "1.0.0",
+    "scheme": "tailsweep",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#070D0B",
     "android": {
+      "package": "app.tailsweep",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#08201A",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.app",
       "predictiveBackGestureEnabled": false
+    },
+    "ios": {
+      "bundleIdentifier": "app.tailsweep"
     },
     "experiments": {
       "reactCompiler": true,
       "typedRoutes": true
     },
-    "icon": "./assets/images/icon.png",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
-    "name": "App",
-    "orientation": "portrait",
     "plugins": [
       [
         "expo-dev-client",
@@ -35,17 +41,14 @@
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 140
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#070D0B"
         }
       ],
       "expo-status-bar",
       "expo-font"
     ],
-    "scheme": "app",
-    "slug": "app",
-    "userInterfaceStyle": "automatic",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
