@@ -96,8 +96,9 @@ answers three questions:
    - **Review sweep → Sweep 8 accounts → I understand → Sign in wallet** → approve in Fake Wallet. The banner says
      **"Fees sponsored on devnet"**; the sponsor pays the network fee, you sign. The accounts disappear and the result shows
      your SOL balance going **from 0 to ≈ 0.0163 SOL** of reclaimed rent, with Solana Explorer / Solscan links.
-6. If the app ever shows **"Sponsor out of funds"**, the shared devnet sponsor ran dry: request free devnet SOL for your
-   address at [faucet.solana.com](https://faucet.solana.com) (≈ 0.03 SOL is enough) and the same buttons work user-paid.
+6. The sponsor is a shared devnet wallet ([`HcJPCgPSGjbhhM7LYN98wba52zTRjEWjjvCUxYqeuDb9`](https://explorer.solana.com/address/HcJPCgPSGjbhhM7LYN98wba52zTRjEWjjvCUxYqeuDb9?cluster=devnet)); the app reads its balance live. If it shows **"Sponsor out of funds"**, the shared devnet sponsor ran dry: request free devnet SOL for your
+   address at [faucet.solana.com](https://faucet.solana.com) (≈ 0.03 SOL is enough) and the same buttons work user-paid
+   (or send the sponsor some devnet SOL – anyone can top it up).
 
 Devnet test tokens have no CoinGecko market, so they correctly show up as _Dead / unknown_. For real market data, use the
 read-only mode on a mainnet address.
