@@ -184,6 +184,10 @@ EXPO_PUBLIC_API_BASE=https://tailsweep-api.zuhause-server.workers.dev
 Only the proxy URL is configured in the app. The CoinGecko key is a Worker secret. The API base can also be overridden
 at runtime in Settings → Market data.
 
+## How it was built
+
+TailSweep was built with heavy AI assistance (Claude, an AI coding assistant) and checked by an independent AI safety review of the burn/close logic. Every feature was tested end to end on an Android emulator with Fake Wallet (devnet and a local validator); see `src/lib/__tests__` for the unit tests.
+
 ## License
 
 MIT © TailSweep contributors. See [LICENSE](LICENSE). Scaffolded from the Solana Mobile `expo-kit-wallet` template
