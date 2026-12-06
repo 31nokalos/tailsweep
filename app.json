@@ -2,7 +2,7 @@
   "expo": {
     "name": "TailSweep",
     "slug": "tailsweep",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "tailsweep",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -10,7 +10,7 @@
     "backgroundColor": "#070D0B",
     "android": {
       "package": "app.tailsweep",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#08201A",
         "backgroundImage": "./assets/images/android-icon-background.png",
@@ -47,7 +47,8 @@
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      "./plugins/with-release-signing"
     ],
     "web": {
       "favicon": "./assets/images/favicon.png",
