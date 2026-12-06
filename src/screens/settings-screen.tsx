@@ -68,7 +68,7 @@ export function SettingsScreen() {
                   {account.label ?? 'Mobile wallet'}
                 </Text>
                 <Text className="text-dim" selectable style={{ fontSize: 12 }}>
-                  {shortAddress(String(account.address), 8)}
+                  {String(account.address)}
                 </Text>
               </View>
             </View>

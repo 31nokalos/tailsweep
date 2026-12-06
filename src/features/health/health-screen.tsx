@@ -12,6 +12,8 @@ import { GradeBar, ScoreRing } from '@/ui/charts'
 import { AppButton, Banner, Card, CoinGeckoAttribution, Skeleton, SkeletonRow } from '@/ui/primitives'
 import { colors, GRADE_META } from '@/ui/theme'
 import { DemoJunkCard } from '@/features/demo/demo-junk-card'
+import { LowSolBanner } from '@/features/report/low-sol-banner'
+import { SignReportCard } from '@/features/report/sign-report-card'
 import { TokenRow } from './token-row'
 
 interface Section {
@@ -67,6 +69,7 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
   const header = (
     <View className="gap-4 px-4 pb-2 pt-2">
       {topBar}
+      <LowSolBanner balance={solBalance} subject={subject} />
       {p.accountsQ.isError ? (
         <Banner
           actionLabel="Retry"
@@ -165,6 +168,10 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
             </Text>
           )}
         </Card>
+      ) : null}
+
+      {subject.mode === 'wallet' && !loading && !p.accountsQ.isError ? (
+        <SignReportCard portfolio={p} subject={subject} />
       ) : null}
 
       {p.isMarketLoading && !loading ? (

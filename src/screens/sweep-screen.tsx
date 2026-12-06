@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokenLabel } from '@/features/health/token-row'
 import type { Subject } from '@/features/portfolio/subject'
 import { type PortfolioRow, tokenAccountsKey, usePortfolio } from '@/features/portfolio/use-portfolio'
+import { FAUCET_URL } from '@/features/report/low-sol-banner'
 import { executeSweep, type SweepPhase, type SweepResult } from '@/features/sweep/execute-sweep'
 import { isWalletCancellation, walletErrorMessage } from '@/features/wallet/wallet-errors'
 import { explorerUrl, solscanUrl } from '@/lib/explorer'
@@ -76,6 +77,8 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
   )
   const chosen = useMemo(() => p.rows.filter((r) => selected.has(r.pubkey) && !r.blocker), [p.rows, selected])
   const estimate = useMemo(() => estimateSweep(chosen), [chosen])
+  const cannotPayFee =
+    p.solBalanceQ.data !== undefined && estimate.accounts > 0 && p.solBalanceQ.data < estimate.feeLamports
   const forfeited = chosen.reduce((s, r) => s + (r.valueUsd ?? 0), 0)
   const burnCount = chosen.filter((r) => r.amountRaw > 0n).length
   const risky = chosen.filter((r) => r.grade === 'healthy' || r.grade === 'thin' || (r.valueUsd ?? 0) >= 1)
@@ -187,6 +190,15 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
             {p.isMarketLoading ? (
               <Banner message="Waiting for CoinGecko before pre-selecting anything." title="Checking tokens…" />
             ) : null}
+            {cannotPayFee ? (
+              <Banner
+                actionLabel={subject.clusterKind === 'devnet' ? 'Get free devnet SOL at faucet.solana.com' : undefined}
+                message={`Sweeping ${estimate.transactions} transaction(s) needs ${formatSol(estimate.feeLamports)} for network fees; this wallet has ${formatSol(p.solBalanceQ.data ?? 0n)}. The rent comes back after the sweep.`}
+                onAction={subject.clusterKind === 'devnet' ? () => void Linking.openURL(FAUCET_URL) : undefined}
+                title="Not enough SOL for the network fee"
+                tone="warning"
+              />
+            ) : null}
             <View className="flex-row items-center justify-between">
               <Text className="text-dim" style={{ fontSize: 13 }}>
                 {selected.size} of {p.rows.filter((r) => !r.blocker).length} selected
@@ -256,7 +268,7 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
           </View>
         </View>
         <AppButton
-          disabled={chosen.length === 0}
+          disabled={chosen.length === 0 || cannotPayFee}
           icon="flame"
           onPress={() => {
             setUnderstood(false)
