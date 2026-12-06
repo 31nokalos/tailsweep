@@ -11,11 +11,13 @@ import { tokenLabel } from '@/features/health/token-row'
 import type { Subject } from '@/features/portfolio/subject'
 import { type PortfolioRow, tokenAccountsKey, usePortfolio } from '@/features/portfolio/use-portfolio'
 import { FAUCET_URL } from '@/features/report/low-sol-banner'
+import { useSponsor } from '@/features/sponsor/use-sponsor'
 import { executeSweep, type SweepPhase, type SweepResult } from '@/features/sweep/execute-sweep'
 import { isWalletCancellation, walletErrorMessage } from '@/features/wallet/wallet-errors'
 import { explorerUrl, solscanUrl } from '@/lib/explorer'
 import { formatAmount, formatSol, formatValue, lamportsToSol, shortAddress } from '@/lib/format'
 import { isLikelyNft } from '@/lib/grading'
+import { cosignSponsoredSweep } from '@/lib/sponsor'
 import { estimateSweep, type SweepTarget } from '@/lib/sweep'
 import { AppButton, Banner, Card, CoinGeckoAttribution, GradeChip, SkeletonRow, TokenLogo } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
@@ -55,6 +57,7 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
   const queryClient = useQueryClient()
   const { signTransactions } = useMobileWallet()
   const p = usePortfolio(subject)
+  const sponsor = useSponsor(subject)
   // null = user hasn't touched the selection yet → use the recommended default below
   const [userSelected, setSelected] = useState<Set<string> | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -93,8 +96,11 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
   )
   const chosen = useMemo(() => p.rows.filter((r) => selected.has(r.pubkey) && !r.blocker), [p.rows, selected])
   const estimate = useMemo(() => estimateSweep(chosen), [chosen])
-  const cannotPayFee =
+  const walletShort =
     p.solBalanceQ.data !== undefined && estimate.accounts > 0 && p.solBalanceQ.data < estimate.feeLamports
+  // Test networks: when the wallet can't pay the fee, the TailSweep devnet sponsor pays it (never on mainnet).
+  const sponsored = walletShort && sponsor.usable
+  const cannotPayFee = walletShort && !sponsored
   const forfeited = chosen.reduce((s, r) => s + (r.valueUsd ?? 0), 0)
   const burnCount = chosen.filter((r) => r.amountRaw > 0n).length
   const risky = chosen.filter((r) => r.grade === 'healthy' || r.grade === 'thin' || (r.valueUsd ?? 0) >= 1)
@@ -141,6 +147,13 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
         protectedMints: p.sgtMints,
         rpcUrl: subject.rpcUrl,
         signTransactions: (txs) => signTransactions(txs),
+        sponsor:
+          sponsored && sponsor.status
+            ? {
+                address: sponsor.status.sponsor,
+                cosign: (tx) => cosignSponsoredSweep(sponsor.apiBase, tx),
+              }
+            : null,
         targets,
       })
       setResult(res)
@@ -196,10 +209,17 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
             {p.isMarketLoading ? (
               <Banner message="Waiting for CoinGecko before pre-selecting anything." title="Checking tokens…" />
             ) : null}
+            {sponsored ? (
+              <Banner
+                message={`This wallet has ${formatSol(p.solBalanceQ.data ?? 0n)}, so the ${formatSol(estimate.feeLamports, 6)} network fee is paid by the TailSweep ${subject.clusterLabel} fee sponsor. It only pays the fee: you still sign, and every lamport of rent goes to your wallet.`}
+                title={`Fees sponsored on ${subject.clusterLabel}`}
+                tone="success"
+              />
+            ) : null}
             {cannotPayFee ? (
               <Banner
                 actionLabel={subject.clusterKind === 'devnet' ? 'Get free devnet SOL at faucet.solana.com' : undefined}
-                message={`Sweeping ${estimate.transactions} transaction(s) needs ${formatSol(estimate.feeLamports)} for network fees; this wallet has ${formatSol(p.solBalanceQ.data ?? 0n)}. The rent comes back after the sweep.`}
+                message={`Sweeping ${estimate.transactions} transaction(s) needs ${formatSol(estimate.feeLamports)} for network fees; this wallet has ${formatSol(p.solBalanceQ.data ?? 0n)}.${sponsor.empty ? ' The TailSweep devnet fee sponsor is out of test SOL right now.' : ''} The rent comes back after the sweep.`}
                 onAction={subject.clusterKind === 'devnet' ? () => void Linking.openURL(FAUCET_URL) : undefined}
                 title="Not enough SOL for the network fee"
                 tone="warning"
@@ -355,7 +375,11 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                   />
                   <Line
                     icon="arrow-down-circle-outline"
-                    text={`≈ ${formatSol(estimate.netLamports)} back to ${shortAddress(subject.owner)} (after fees)`}
+                    text={
+                      sponsored
+                        ? `${formatSol(estimate.reclaimLamports)} back to ${shortAddress(subject.owner)} · fee paid by the ${subject.clusterLabel} sponsor`
+                        : `≈ ${formatSol(estimate.netLamports)} back to ${shortAddress(subject.owner)} (after fees)`
+                    }
                   />
                   <Line
                     icon="pricetag-outline"
@@ -531,6 +555,11 @@ function SweepResultView({
         <Text className="text-dim" style={{ fontSize: 13 }}>
           SOL balance {formatSol(result.balanceBefore)} → {formatSol(result.balanceAfter)}
         </Text>
+        {result.sponsoredBy ? (
+          <Text className="text-faint" style={{ fontSize: 12 }} testID="sweep-sponsored">
+            Network fees paid by the TailSweep {subject.clusterLabel} fee sponsor {shortAddress(result.sponsoredBy)}
+          </Text>
+        ) : null}
       </View>
       {result.skipped.length > 0 ? (
         <Banner

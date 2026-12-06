@@ -2,3 +2,13 @@ name = "tailsweep-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true
+
+# Devnet fee sponsor. The sponsor keypair is a Worker secret (SPONSOR_SECRET) – never in this repo or the APK.
+# Daily quotas live in one Durable Object so parallel requests can't overshoot them.
+[[durable_objects.bindings]]
+name = "SPONSOR_LIMITER"
+class_name = "SponsorLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SponsorLimiter"]

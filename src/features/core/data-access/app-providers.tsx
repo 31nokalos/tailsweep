@@ -14,8 +14,12 @@ import { createClusterProps } from '@/features/cluster/data-access/create-cluste
 // TailSweep is dark-only.
 Uniwind.setTheme('dark')
 
-/** Shown by the wallet during authorization. `tailsweep://` is the app's own deep-link scheme. */
-const identity: AppIdentity = { name: 'TailSweep', uri: 'tailsweep://app' }
+/**
+ * Shown by the wallet during authorization. An https origin we control, so wallets can verify the app:
+ * it serves /.well-known/assetlinks.json for app.tailsweep (release signing certificate) and /icon.png.
+ */
+export const APP_IDENTITY_URI = 'https://tailsweep-api.zuhause-server.workers.dev'
+const identity: AppIdentity = { icon: 'icon.png', name: 'TailSweep', uri: APP_IDENTITY_URI }
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 })

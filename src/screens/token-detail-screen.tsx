@@ -9,7 +9,7 @@ import { tokenLabel } from '@/features/health/token-row'
 import type { Subject } from '@/features/portfolio/subject'
 import { usePortfolio } from '@/features/portfolio/use-portfolio'
 import { usePoolOhlcv, useTokenPools } from '@/features/portfolio/use-token-market'
-import { dexLabel, ohlcvStats } from '@/lib/coingecko'
+import { dexLabel, liquiditySummary, ohlcvStats } from '@/lib/coingecko'
 import { explorerUrl } from '@/lib/explorer'
 import { formatAmount, formatPct, formatSol, formatUsd, formatValue, shortAddress } from '@/lib/format'
 import { explainGrade } from '@/lib/grading'
@@ -72,6 +72,7 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
   const sellable = maxSellableUsd(reserve, 0.01)
   const proceeds = estimatedProceedsUsd(position, reserve)
   const gradeMeta = GRADE_META[row.grade]
+  const liquidity = liquiditySummary(pools.data, market?.reserveUsd ?? null)
 
   return (
     <>
@@ -236,7 +237,7 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
             </View>
             <View className="flex-row gap-3">
               <Stat label="24h volume" value={formatUsd(market.volume24hUsd, { compact: true })} />
-              <Stat label="Liquidity (all pools)" value={formatUsd(market.reserveUsd, { compact: true })} />
+              <Stat label={liquidity.label} value={formatUsd(liquidity.valueUsd, { compact: true })} />
             </View>
             <CoinGeckoAttribution compact />
           </Card>

@@ -23,6 +23,7 @@ export default function Layout() {
         <Stack.Screen name="token/[account]" options={{ title: 'Token' }} />
         <Stack.Screen name="sweep" options={{ title: 'Sweep' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="analyze" options={{ title: 'Analyze any address' }} />
       </Stack>
     </AppProviders>
   )

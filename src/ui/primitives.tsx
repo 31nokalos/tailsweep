@@ -257,28 +257,35 @@ export function Banner({
 
 export const COINGECKO_URL = 'https://www.coingecko.com/?utm_source=tailsweep&utm_medium=referral'
 
-/** Required attribution wherever CoinGecko data is shown. */
+/**
+ * CoinGecko attribution, per the CoinGecko attribution guide (brand.coingecko.com/resources/attribution-guide):
+ * the CoinGecko combination-mark logo (dark-background version) with the text "Data powered by" next to it,
+ * hyperlinked to coingecko.com (with the optional referral UTM). Shown close to every data set.
+ */
+export const COINGECKO_LOGO_ASPECT = 719 / 143
 export function CoinGeckoAttribution({ compact }: { compact?: boolean }) {
+  const logoHeight = compact ? 16 : 20
   return (
     <Pressable
       accessibilityHint="Opens coingecko.com"
+      accessibilityLabel="Data powered by CoinGecko"
       accessibilityRole="link"
-      className={`flex-row items-center justify-center gap-1.5 ${compact ? 'py-1' : 'py-4'}`}
+      className={`flex-row items-center justify-center gap-2 ${compact ? 'py-1' : 'py-4'}`}
       hitSlop={8}
       onPress={() => void Linking.openURL(COINGECKO_URL)}
+      testID="coingecko-attribution"
     >
-      <GeckoMark size={compact ? 13 : 15} />
       <Text className="text-dim" style={{ fontSize: compact ? 11 : 12 }}>
-        Market data by{' '}
-        <Text style={{ color: '#8DC63F', fontWeight: '700', textDecorationLine: 'underline' }}>CoinGecko</Text>
+        Data powered by
       </Text>
+      <Image
+        accessibilityIgnoresInvertColors
+        resizeMode="contain"
+        source={require('../../assets/images/coingecko-logo-dark.png')}
+        style={{ height: logoHeight, width: logoHeight * COINGECKO_LOGO_ASPECT }}
+      />
     </Pressable>
   )
-}
-
-/** Small neutral gecko-green dot mark next to the text link (not the CoinGecko logo itself). */
-function GeckoMark({ size }: { size: number }) {
-  return <View style={{ backgroundColor: '#8DC63F', borderRadius: size / 2, height: size * 0.6, width: size * 0.6 }} />
 }
 
 export function SectionTitle({ children, right }: PropsWithChildren<{ right?: ReactNode }>) {

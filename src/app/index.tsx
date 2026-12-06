@@ -44,15 +44,26 @@ function WalletTopBar({ subject }: { subject: Subject }) {
             TailSweep
           </Text>
         </View>
-        <Pressable
-          accessibilityLabel="Settings"
-          accessibilityRole="button"
-          hitSlop={10}
-          onPress={() => router.push('/settings')}
-          testID="open-settings"
-        >
-          <Ionicons color={colors.muted} name="settings-outline" size={22} />
-        </Pressable>
+        <View className="flex-row items-center gap-5">
+          <Pressable
+            accessibilityLabel="Analyze any address"
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() => router.push('/analyze')}
+            testID="open-analyze"
+          >
+            <Ionicons color={colors.muted} name="search-outline" size={22} />
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Settings"
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() => router.push('/settings')}
+            testID="open-settings"
+          >
+            <Ionicons color={colors.muted} name="settings-outline" size={22} />
+          </Pressable>
+        </View>
       </View>
       <View className="flex-row flex-wrap items-center gap-2">
         <Pill color={colors.text} icon="wallet-outline">

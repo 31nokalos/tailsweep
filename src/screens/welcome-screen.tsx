@@ -18,7 +18,7 @@ export const SAMPLE_WALLETS = [
   {
     label: 'Sample wallet',
     address: 'FYJhrFW4mBnMk8BcrpsR8sgXhDcFV2wtWoyENcZBjVq8',
-    note: '87 token accounts, lots of dust',
+    note: 'real mainnet wallet with a long tail of dust',
   },
 ]
 
@@ -40,19 +40,6 @@ export function WelcomeScreen() {
   const router = useRouter()
   const { cluster } = useAppCluster()
   const { connect, connecting } = useConnectWallet()
-  const recent = useStore($recentAddresses)
-  const [input, setInput] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  function analyze(value: string) {
-    const addr = value.trim()
-    if (!isAddress(addr)) {
-      setError('That is not a valid Solana address.')
-      return
-    }
-    setError(null)
-    router.push({ pathname: '/watch/[address]', params: { address: addr } })
-  }
 
   return (
     <SafeAreaView edges={['top']} style={{ backgroundColor: colors.bg, flex: 1 }}>
@@ -139,84 +126,106 @@ export function WelcomeScreen() {
             </Pressable>
           </View>
 
-          <Card className="gap-3">
-            <View className="gap-1">
-              <Text className="text-fg" style={{ fontSize: 16, fontWeight: '700' }}>
-                Analyze any address
-              </Text>
-              <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>
-                Read-only health check of a mainnet wallet – no connection needed.
-              </Text>
-            </View>
-            <View className="flex-row gap-2">
-              <TextInput
-                accessibilityLabel="Solana address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                className="flex-1 rounded-2xl border border-line bg-card2 px-4 text-fg"
-                onChangeText={(t) => {
-                  setInput(t)
-                  setError(null)
-                }}
-                onSubmitEditing={() => analyze(input)}
-                placeholder="Paste a Solana address"
-                placeholderTextColor={colors.faint}
-                returnKeyType="search"
-                style={{ fontSize: 14, height: 48 }}
-                testID="watch-input"
-                value={input}
-              />
-              <AppButton disabled={!input.trim()} onPress={() => analyze(input)} variant="secondary">
-                Go
-              </AppButton>
-            </View>
-            {error ? <Text style={{ color: colors.danger, fontSize: 12 }}>{error}</Text> : null}
-            <Text className="text-faint" style={{ fontSize: 12 }}>
-              Try an example
-            </Text>
-            <View className="gap-2">
-              {SAMPLE_WALLETS.map((s) => (
-                <Pressable
-                  accessibilityRole="button"
-                  className="flex-row items-center gap-3 rounded-2xl border border-line bg-card2 px-3 py-2.5"
-                  key={s.address}
-                  onPress={() => analyze(s.address)}
-                  testID={`sample-${s.label}`}
-                >
-                  <Ionicons color={colors.accentSoft} name="eye-outline" size={18} />
-                  <View className="flex-1">
-                    <Text className="text-fg" style={{ fontSize: 14, fontWeight: '600' }}>
-                      {s.label}
-                    </Text>
-                    <Text className="text-faint" style={{ fontSize: 12 }}>
-                      {shortAddress(s.address, 5)} · {s.note}
-                    </Text>
-                  </View>
-                  <Ionicons color={colors.faint} name="chevron-forward" size={16} />
-                </Pressable>
-              ))}
-              {recent
-                .filter((a) => !SAMPLE_WALLETS.some((s) => s.address === a))
-                .map((a) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    className="flex-row items-center gap-3 rounded-2xl border border-line px-3 py-2.5"
-                    key={a}
-                    onPress={() => analyze(a)}
-                  >
-                    <Ionicons color={colors.faint} name="time-outline" size={18} />
-                    <Text className="flex-1 text-dim" style={{ fontSize: 13 }}>
-                      {shortAddress(a, 8)}
-                    </Text>
-                    <Ionicons color={colors.faint} name="chevron-forward" size={16} />
-                  </Pressable>
-                ))}
-            </View>
-          </Card>
+          <AnalyzeCard />
 
           <CoinGeckoAttribution />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  )
+}
+
+/** Read-only analysis entry (sample wallet, any address, recent ones). Also reachable while connected. */
+export function AnalyzeCard() {
+  const router = useRouter()
+  const recent = useStore($recentAddresses)
+  const [input, setInput] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  function analyze(value: string) {
+    const addr = value.trim()
+    if (!isAddress(addr)) {
+      setError('That is not a valid Solana address.')
+      return
+    }
+    setError(null)
+    router.push({ pathname: '/watch/[address]', params: { address: addr } })
+  }
+
+  return (
+    <Card className="gap-3">
+      <View className="gap-1">
+        <Text className="text-fg" style={{ fontSize: 16, fontWeight: '700' }}>
+          Analyze any address
+        </Text>
+        <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>
+          Read-only health check of a mainnet wallet – no connection needed.
+        </Text>
+      </View>
+      <View className="flex-row gap-2">
+        <TextInput
+          accessibilityLabel="Solana address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          className="flex-1 rounded-2xl border border-line bg-card2 px-4 text-fg"
+          onChangeText={(t) => {
+            setInput(t)
+            setError(null)
+          }}
+          onSubmitEditing={() => analyze(input)}
+          placeholder="Paste a Solana address"
+          placeholderTextColor={colors.faint}
+          returnKeyType="search"
+          style={{ fontSize: 14, height: 48 }}
+          testID="watch-input"
+          value={input}
+        />
+        <AppButton disabled={!input.trim()} onPress={() => analyze(input)} variant="secondary">
+          Go
+        </AppButton>
+      </View>
+      {error ? <Text style={{ color: colors.danger, fontSize: 12 }}>{error}</Text> : null}
+      <Text className="text-faint" style={{ fontSize: 12 }}>
+        Try an example
+      </Text>
+      <View className="gap-2">
+        {SAMPLE_WALLETS.map((s) => (
+          <Pressable
+            accessibilityRole="button"
+            className="flex-row items-center gap-3 rounded-2xl border border-line bg-card2 px-3 py-2.5"
+            key={s.address}
+            onPress={() => analyze(s.address)}
+            testID={`sample-${s.label}`}
+          >
+            <Ionicons color={colors.accentSoft} name="eye-outline" size={18} />
+            <View className="flex-1">
+              <Text className="text-fg" style={{ fontSize: 14, fontWeight: '600' }}>
+                {s.label}
+              </Text>
+              <Text className="text-faint" style={{ fontSize: 12 }}>
+                {shortAddress(s.address, 5)} · {s.note}
+              </Text>
+            </View>
+            <Ionicons color={colors.faint} name="chevron-forward" size={16} />
+          </Pressable>
+        ))}
+        {recent
+          .filter((a) => !SAMPLE_WALLETS.some((s) => s.address === a))
+          .map((a) => (
+            <Pressable
+              accessibilityRole="button"
+              className="flex-row items-center gap-3 rounded-2xl border border-line px-3 py-2.5"
+              key={a}
+              onPress={() => analyze(a)}
+            >
+              <Ionicons color={colors.faint} name="time-outline" size={18} />
+              <Text className="flex-1 text-dim" style={{ fontSize: 13 }}>
+                {shortAddress(a, 8)}
+              </Text>
+              <Ionicons color={colors.faint} name="chevron-forward" size={16} />
+            </Pressable>
+          ))}
+      </View>
+    </Card>
   )
 }

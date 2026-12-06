@@ -194,3 +194,54 @@ export function explainGrade(grade: Grade, market: MarketInfo | null | undefined
       return 'Liquid: at least $10k traded in 24h and $50k of pool liquidity.'
   }
 }
+
+export interface ReclaimRow {
+  grade: Grade
+  recommended: boolean
+  blocker: string | null
+  valueUsd: number | null
+  amountRaw: bigint
+  decimals: number
+  nonTransferable: boolean
+  lamports: bigint
+}
+
+export interface ReclaimBreakdown {
+  /** Pre-selected (counted in "Reclaimable rent"). */
+  count: number
+  lamports: bigint
+  byGrade: { dead: number; dust: number; empty: number }
+  /** Dead/dust/empty accounts that are NOT pre-selected, by reason. Sums with `count` to dead+dust+empty. */
+  excluded: { noPrice: number; nftOrSoulbound: number; quoted: number; blocked: number }
+  /** Rent those excluded (but sweepable) accounts would return if the user opts in after review. */
+  reviewLamports: bigint
+}
+
+/** Explains the "Reclaimable rent" number against the Dead / Dust / Empty counts. */
+export function reclaimBreakdown(rows: readonly ReclaimRow[]): ReclaimBreakdown {
+  const out: ReclaimBreakdown = {
+    byGrade: { dead: 0, dust: 0, empty: 0 },
+    count: 0,
+    excluded: { blocked: 0, nftOrSoulbound: 0, noPrice: 0, quoted: 0 },
+    lamports: 0n,
+    reviewLamports: 0n,
+  }
+  for (const r of rows) {
+    if (r.grade !== 'dead' && r.grade !== 'dust' && r.grade !== 'empty') continue
+    if (r.recommended) {
+      out.count++
+      out.lamports += r.lamports
+      out.byGrade[r.grade]++
+      continue
+    }
+    if (r.blocker) {
+      out.excluded.blocked++
+      continue
+    }
+    out.reviewLamports += r.lamports
+    if (isLikelyNft(r) || r.nonTransferable) out.excluded.nftOrSoulbound++
+    else if (r.valueUsd === null || !Number.isFinite(r.valueUsd)) out.excluded.noPrice++
+    else out.excluded.quoted++
+  }
+  return out
+}

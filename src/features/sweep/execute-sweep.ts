@@ -1,6 +1,7 @@
 import {
   address,
   getBase64EncodedWireTransaction,
+  getBase64Encoder,
   getSignatureFromTransaction,
   getTransactionCodec,
   type Signature,
@@ -26,6 +27,8 @@ export interface SweepBatchResult {
 
 export interface SweepResult {
   batches: SweepBatchResult[]
+  /** Fees were paid by the devnet sponsor (address), not the wallet. */
+  sponsoredBy: string | null
   balanceBefore: bigint
   balanceAfter: bigint
   /** Accounts dropped before signing because simulation showed they can't be burned/closed. */
@@ -70,6 +73,52 @@ export async function submitSigned(rpc: AppRpc, signed: Transaction[]) {
         .sendTransaction(getBase64EncodedWireTransaction(tx), { encoding: 'base64', preflightCommitment: 'confirmed' })
         .send()
       out.push({ signature })
+    } catch (e) {
+      out.push({ error: (e instanceof Error ? e.message : String(e)).slice(0, 200), signature: null })
+    }
+  }
+  return out
+}
+
+/**
+ * Devnet fee sponsorship: the sponsor is only the fee payer. Each wallet-signed transaction goes to the
+ * TailSweep proxy, which re-validates it and adds the fee-payer signature; the app then checks the
+ * co-signed transaction is byte-for-byte the message the wallet signed and submits it itself.
+ */
+export interface SweepSponsor {
+  address: string
+  cosign: (transactionBase64: string) => Promise<string>
+}
+
+const bytesEqual = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i])
+
+/** Checks the sponsor only added its own signature – same message, same owner signature. */
+export function verifyCosigned(original: Transaction, cosignedBase64: string, sponsor: string, owner: string) {
+  const codec = getTransactionCodec()
+  const back = codec.decode(getBase64Encoder().encode(cosignedBase64))
+  if (!bytesEqual(new Uint8Array(back.messageBytes), new Uint8Array(original.messageBytes)))
+    throw new Error('The sponsor returned a different transaction – not sent.')
+  const ownerSig = back.signatures[address(owner)]
+  const origSig = original.signatures[address(owner)]
+  if (!ownerSig || !origSig || !bytesEqual(new Uint8Array(ownerSig), new Uint8Array(origSig)))
+    throw new Error('The sponsor changed the wallet signature – not sent.')
+  if (!back.signatures[address(sponsor)]) throw new Error('The sponsor did not sign – not sent.')
+  return back
+}
+
+/** Same contract as submitSigned: co-sign through the sponsor, verify, submit via the app's RPC. */
+export async function submitSponsored(rpc: AppRpc, sponsor: SweepSponsor, signed: Transaction[], owner: string) {
+  const out: { signature: Signature | null; error?: string }[] = []
+  for (const tx of signed) {
+    try {
+      const cosigned = verifyCosigned(
+        tx,
+        await sponsor.cosign(getBase64EncodedWireTransaction(tx)),
+        sponsor.address,
+        owner,
+      )
+      const [submitted] = await submitSigned(rpc, [cosigned])
+      out.push(submitted)
     } catch (e) {
       out.push({ error: (e instanceof Error ? e.message : String(e)).slice(0, 200), signature: null })
     }
@@ -212,6 +261,7 @@ export async function executeSweep({
   protectedMints,
   rpcUrl,
   signTransactions,
+  sponsor,
   targets,
 }: {
   clusterKind: ClusterKind
@@ -222,9 +272,13 @@ export async function executeSweep({
   protectedMints?: ReadonlySet<string>
   rpcUrl: string
   signTransactions: (txs: Transaction[]) => Promise<Transaction[]>
+  /** Devnet/localnet only: pay fees through the TailSweep sponsor. Ignored on mainnet. */
+  sponsor?: SweepSponsor | null
   targets: SweepTarget[]
 }): Promise<SweepResult> {
   if (targets.length === 0) throw new SweepError('Select at least one account.', 'preparing')
+  // Mainnet is always user-paid, whatever the caller passes.
+  const feeSponsor = clusterKind === 'devnet' || clusterKind === 'localnet' ? (sponsor ?? null) : null
   const rpc = getRpc(rpcUrl)
   onPhase('preparing')
   await assertCluster(rpc, clusterKind)
@@ -232,7 +286,8 @@ export async function executeSweep({
     rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(),
     rpc.getBalance(address(owner), { commitment: 'confirmed' }).send(),
   ])
-  const build = (batch: SweepTarget[]) => buildSweepTransactions([batch], owner, latestBlockhash, protectedMints)[0]
+  const build = (batch: SweepTarget[]) =>
+    buildSweepTransactions([batch], owner, latestBlockhash, protectedMints, feeSponsor?.address)[0]
   // Builds every batch once up front so a protected token aborts before any RPC simulation.
   const planned = planSweepBatches(targets)
   try {
@@ -245,7 +300,7 @@ export async function executeSweep({
   const { batches, skipped } = await simulateAndPrune({ batches: planned, build, label, rpc })
   const txs = batches.map(build)
   const fees = BigInt(txs.length) * BASE_FEE_LAMPORTS
-  if (balanceBefore < fees) {
+  if (!feeSponsor && balanceBefore < fees) {
     throw new SweepError(`Your wallet needs at least ${formatSol(fees)} to pay the network fee.`, 'preparing')
   }
 
@@ -253,7 +308,7 @@ export async function executeSweep({
   const signed = decodeSigned(await signTransactions(txs), txs.length, owner)
 
   onPhase('sending')
-  const submitted = await submitSigned(rpc, signed)
+  const submitted = feeSponsor ? await submitSponsored(rpc, feeSponsor, signed, owner) : await submitSigned(rpc, signed)
   const results: SweepBatchResult[] = submitted.map((r, i) => ({
     error: r.error,
     index: i,
@@ -274,5 +329,5 @@ export async function executeSweep({
     }
   }
   const { value: balanceAfter } = await rpc.getBalance(address(owner), { commitment: 'confirmed' }).send()
-  return { balanceAfter, balanceBefore, batches: results, skipped }
+  return { balanceAfter, balanceBefore, batches: results, skipped, sponsoredBy: feeSponsor?.address ?? null }
 }

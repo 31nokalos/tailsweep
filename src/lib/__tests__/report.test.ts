@@ -24,7 +24,7 @@ describe('health report', () => {
         'Token accounts: 92 (healthy 30, thin 1, dust 16, dead 5, empty 40)',
         'Token value: $5,644',
         'Reclaimable rent: 0.0847 SOL from 56 accounts',
-        'Market data by CoinGecko (coingecko.com)',
+        'Data provided by CoinGecko (coingecko.com)',
         'Signed by the wallet owner. This is not a transaction.',
       ].join('\n'),
     )

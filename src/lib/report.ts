@@ -34,7 +34,7 @@ export function buildHealthReport(r: ReportInput): string {
     `Token accounts: ${total} (healthy ${r.counts.healthy}, thin ${r.counts.thin}, dust ${r.counts.dust}, dead ${r.counts.dead}, empty ${r.counts.empty}${unchecked})`,
     `Token value: ${usd(r.totalValueUsd)}`,
     `Reclaimable rent: ${formatSol(r.reclaimLamports)} from ${r.reclaimAccounts} accounts`,
-    'Market data by CoinGecko (coingecko.com)',
+    'Data provided by CoinGecko (coingecko.com)',
     'Signed by the wallet owner. This is not a transaction.',
   ].join('\n')
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "TailSweep",
     "slug": "tailsweep",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "scheme": "tailsweep",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -10,7 +10,7 @@
     "backgroundColor": "#070D0B",
     "android": {
       "package": "app.tailsweep",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#08201A",
         "backgroundImage": "./assets/images/android-icon-background.png",

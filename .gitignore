@@ -46,3 +46,5 @@ app-example
 proxy/node_modules/
 proxy/.wrangler/
 proxy/.dev.vars
+.wrangler/
+.dev.vars

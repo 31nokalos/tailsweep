@@ -39,9 +39,9 @@ app:
     video: https://youtube.com/shorts/1Y8C09pm2vU # demo; the portal wants an .mp4 upload (≤ 30 MB) if used
 
 release:
-  version_name: 1.0.2
-  version_code: 3
-  apk: https://github.com/31nokalos/tailsweep/releases/download/v1.0.2/tailsweep-v1.0.2-release.apk
+  version_name: 1.0.3
+  version_code: 4
+  apk: https://github.com/31nokalos/tailsweep/releases/download/v1.0.3/tailsweep-v1.0.3-release.apk
   # Release signing certificate (CN=TailSweep). Every future update MUST be signed with this same key.
   signing_cert_sha256: CE:3E:F9:82:D4:21:CC:8F:60:28:94:C7:F9:4B:54:8C:9E:52:70:C3:A0:16:CE:DE:A0:4A:53:AB:78:05:BD:4A
   locales: [en-US]
@@ -62,8 +62,9 @@ release:
 
         Also: a signed wallet health report (works with 0 SOL), a read-only mode for any mainnet address, .skr domain and Seeker Genesis Token badges, and a devnet demo mode to try a sweep for free.
 
-        Market data provided by CoinGecko. Open source (MIT): https://github.com/31nokalos/tailsweep
+        Data provided by CoinGecko. Open source (MIT): https://github.com/31nokalos/tailsweep
       new_in_version: |
+        1.0.3: try the full sweep on devnet with 0 SOL (devnet-only fee sponsor; mainnet unchanged), verified app identity for wallets, clearer reclaimable-rent breakdown, corrected pool liquidity, unknown score when offline, "Analyze any address" while connected, official CoinGecko attribution.
         1.0.2: signed with the dedicated TailSweep release key (dApp Store ready). No functional changes since 1.0.1. If you installed 1.0.0/1.0.1 from GitHub, uninstall it first: the signing key changed.
       saga_features: Shows the wallet's .skr domain and a "Seeker verified" badge for wallets holding a Seeker Genesis Token.
 

@@ -75,14 +75,19 @@ export interface SweepBlockhash {
 /**
  * Compiles one unsigned transaction per batch. The owner is a no-op signer: the wallet adds
  * the real signature through Mobile Wallet Adapter `signTransactions`.
+ * `feePayerAddress` (devnet fee sponsor) only pays the fee: it is never used by an instruction,
+ * the owner still authorises every burn/close and receives the rent.
  */
 export function buildSweepTransactions(
   batches: readonly (readonly SweepTarget[])[],
   ownerAddress: string,
   latestBlockhash: SweepBlockhash,
   protectedMints?: ReadonlySet<string>,
+  feePayerAddress?: string,
 ): Transaction[] {
   const owner = createNoopSigner(address(ownerAddress))
+  if (feePayerAddress === ownerAddress) feePayerAddress = undefined
+  const feePayer = feePayerAddress ? createNoopSigner(address(feePayerAddress)) : owner
   const lifetime = {
     blockhash: latestBlockhash.blockhash as Blockhash,
     lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
@@ -91,7 +96,7 @@ export function buildSweepTransactions(
     const instructions = batch.flatMap((t) => buildSweepInstructions(t, owner, protectedMints))
     const message = pipe(
       createTransactionMessage({ version: 0 }),
-      (m) => setTransactionMessageFeePayerSigner(owner, m),
+      (m) => setTransactionMessageFeePayerSigner(feePayer, m),
       (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
       (m) => appendTransactionMessageInstructions(instructions, m),
     )

@@ -62,8 +62,24 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
   )
 
   const loading = p.accountsQ.isLoading
+  // No token list (offline, RPC down): we know nothing about this wallet – never show a score or $0.
+  const unknown = p.accountsQ.isError && !p.accountsQ.data
   // If market data failed for any funded token, a score would be misleading; show "—" until a retry succeeds.
   const scoreIncomplete = !p.isMarketLoading && p.marketErrors.length > 0
+  const ex = p.reclaim.excluded
+  const reviewCount = ex.noPrice + ex.nftOrSoulbound + ex.quoted
+  const excludedParts = [
+    ex.noPrice ? `${ex.noPrice} ${ex.noPrice === 1 ? 'has' : 'have'} no price data` : null,
+    ex.nftOrSoulbound ? `${ex.nftOrSoulbound} look${ex.nftOrSoulbound === 1 ? 's' : ''} like NFTs / soulbound` : null,
+    ex.quoted ? `${ex.quoted} still quoted at ≥ $1` : null,
+    ex.blocked ? `${ex.blocked} can't be closed` : null,
+  ].filter(Boolean)
+  const byGrade = p.reclaim.byGrade
+  const includedParts = [
+    byGrade.dead ? `${byGrade.dead} dead` : null,
+    byGrade.dust ? `${byGrade.dust} dust` : null,
+    byGrade.empty ? `${byGrade.empty} empty` : null,
+  ].filter(Boolean)
   const solPrice = p.solPriceQ.data?.usd ?? null
   const solBalance = p.solBalanceQ.data
   const reclaimSol = lamportsToSol(p.reclaim.lamports)
@@ -88,7 +104,11 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
             <Text className="text-dim" style={{ fontSize: 13 }}>
               Token value
             </Text>
-            {loading || (p.isMarketLoading && p.summary.totalValueUsd === 0) ? (
+            {unknown ? (
+              <Text className="text-dim" style={{ fontSize: 32, fontWeight: '800' }} testID="value-unknown">
+                —
+              </Text>
+            ) : loading || (p.isMarketLoading && p.summary.totalValueUsd === 0) ? (
               <Skeleton height={32} width={140} />
             ) : (
               <Text
@@ -101,7 +121,7 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
               </Text>
             )}
             <Text className="text-dim" style={{ fontSize: 13 }}>
-              {loading ? '…' : `${p.summary.accountCount} token accounts`}
+              {loading ? '…' : unknown ? 'Token accounts unknown' : `${p.summary.accountCount} token accounts`}
               {solBalance !== undefined ? ` · ${formatSol(solBalance, 3)}` : ''}
             </Text>
           </View>
@@ -109,8 +129,8 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
             <Skeleton height={96} radius={48} width={96} />
           ) : (
             <ScoreRing
-              label={scoreIncomplete ? 'Needs data' : scoreLabel(p.summary.score)}
-              score={scoreIncomplete ? null : p.summary.score}
+              label={unknown ? 'Unknown' : scoreIncomplete ? 'Needs data' : scoreLabel(p.summary.score)}
+              score={unknown || scoreIncomplete ? null : p.summary.score}
             />
           )}
         </View>
@@ -119,6 +139,7 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
         ) : p.summary.accountCount > 0 ? (
           <GradeBar counts={p.summary.buckets} />
         ) : null}
+        {!loading && !unknown && p.summary.accountCount > 0 ? <CoinGeckoAttribution compact /> : null}
       </Card>
 
       {!loading && p.summary.accountCount > 0 ? (
@@ -147,15 +168,25 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
                   >{`  ≈ ${formatValue(reclaimSol * solPrice)}`}</Text>
                 ) : null}
               </Text>
-              <Text className="text-faint" style={{ fontSize: 12 }}>
+              <Text className="text-faint" style={{ fontSize: 12 }} testID="reclaim-summary">
                 {p.reclaim.count > 0
-                  ? `from ${p.reclaim.count} dead, dust & empty account${p.reclaim.count === 1 ? '' : 's'}`
+                  ? `from ${p.reclaim.count} pre-selected account${p.reclaim.count === 1 ? '' : 's'} (${includedParts.join(' · ')})`
                   : p.isMarketLoading
                     ? 'Still checking prices…'
-                    : 'Nothing to sweep – nice and tidy'}
+                    : excludedParts.length
+                      ? 'Nothing pre-selected'
+                      : 'Nothing to sweep – nice and tidy'}
               </Text>
             </View>
           </View>
+          {!p.isMarketLoading && excludedParts.length > 0 ? (
+            <Text className="text-dim" style={{ fontSize: 12, lineHeight: 17 }} testID="reclaim-excluded">
+              Not counted: {excludedParts.join(', ')}
+              {reviewCount > 0
+                ? ` – ${reviewCount} more account${reviewCount === 1 ? '' : 's'} (+${formatSol(p.reclaim.reviewLamports)}) you can review and include on the sweep screen.`
+                : '.'}
+            </Text>
+          ) : null}
           {subject.mode === 'wallet' ? (
             p.reclaim.count > 0 || p.rows.some((r) => !r.blocker) ? (
               <AppButton
@@ -175,9 +206,8 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
         </Card>
       ) : null}
 
-      {subject.mode === 'wallet' && !loading && !p.accountsQ.isError ? (
-        <SignReportCard portfolio={p} subject={subject} />
-      ) : null}
+      {/* Kept mounted while a (new) account loads so a signing error after an account switch stays visible. */}
+      {subject.mode === 'wallet' && !unknown ? <SignReportCard portfolio={p} subject={subject} /> : null}
 
       {p.isMarketLoading && !loading ? (
         <Banner
@@ -197,7 +227,7 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
       ) : null}
       {p.skippedLookups > 0 ? (
         <Banner
-          message={`This wallet holds more than ${MAX_LOOKUP_MINTS} different tokens. The first ${MAX_LOOKUP_MINTS} were checked; ${p.skippedLookups} more are listed as Unchecked.`}
+          message={`This wallet holds more than ${MAX_LOOKUP_MINTS} different tokens. The first ${MAX_LOOKUP_MINTS} were checked with CoinGecko; ${p.skippedLookups} more weren't looked up, so their ${p.skippedUnchecked} funded account${p.skippedUnchecked === 1 ? ' is' : 's are'} listed as Unchecked (never pre-selected).`}
           title="Very long tail"
           tone="info"
         />

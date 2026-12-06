@@ -182,3 +182,27 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
   return out
 }
+
+/** CoinGecko's pools endpoint returns at most this many pools per page (we fetch page 1). */
+export const POOLS_PAGE_SIZE = 20
+
+/**
+ * Liquidity shown on the token page. CoinGecko's token `total_reserve_in_usd` counts only this token's side
+ * of its pools, so it can be smaller than a single pool's full reserve (`reserve_in_usd`, both sides).
+ * When the pool list is loaded we sum the pools' full reserves – the same basis as the "Top pools" list –
+ * and say how many pools that covers; otherwise we fall back to the token figure with an honest label.
+ */
+export function liquiditySummary(
+  pools: readonly Pick<PoolInfo, 'reserveUsd'>[] | null | undefined,
+  tokenReserveUsd: number | null,
+): { label: string; valueUsd: number | null } {
+  const priced = (pools ?? []).filter((p) => p.reserveUsd !== null && Number.isFinite(p.reserveUsd))
+  if (priced.length > 0) {
+    const sum = priced.reduce((s, p) => s + (p.reserveUsd ?? 0), 0)
+    const n = (pools ?? []).length
+    const label =
+      n >= POOLS_PAGE_SIZE ? `Liquidity (top ${n} pools)` : n === 1 ? 'Liquidity (1 pool)' : `Liquidity (${n} pools)`
+    return { label, valueUsd: sum }
+  }
+  return { label: 'Token-side liquidity', valueUsd: tokenReserveUsd }
+}

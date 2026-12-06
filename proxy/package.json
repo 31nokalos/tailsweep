@@ -1,2 +1,14 @@
-{ "name": "tailsweep-api", "private": true, "type": "module",
-  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" } }
+{
+  "name": "tailsweep-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.5.0"
+  }
+}

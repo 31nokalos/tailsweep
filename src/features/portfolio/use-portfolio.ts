@@ -13,6 +13,7 @@ import {
   type MarketStatus,
   positionValueUsd,
   isRecommendedForSweep,
+  reclaimBreakdown,
   summarize,
   sweepBlocker,
   tokenChange24hPct,
@@ -160,10 +161,7 @@ export function usePortfolio(subject: Subject) {
   }, [accountsQ.data, chunks, marketKey, skipped, subject.owner, subject.clusterKind, sgtMints, sgtStatus])
 
   const summary = useMemo(() => summarize(rows), [rows])
-  const reclaim = useMemo(() => {
-    const rec = rows.filter((r) => r.recommended)
-    return { count: rec.length, lamports: rec.reduce((s, r) => s + r.lamports, 0n) }
-  }, [rows])
+  const reclaim = useMemo(() => reclaimBreakdown(rows), [rows])
 
   const refetch = useCallback(async () => {
     await Promise.all([
@@ -186,6 +184,8 @@ export function usePortfolio(subject: Subject) {
     marketErrors,
     marketPending,
     skippedLookups: skipped.size,
+    /** Funded accounts of mints beyond the lookup cap (graded Unchecked). */
+    skippedUnchecked: rows.filter((r) => r.grade === 'unchecked' && skipped.has(r.mint)).length,
     /** This wallet's Seeker Genesis Token mints (protected), once the on-chain lookup succeeded. */
     sgtMints,
     isMarketLoading: marketPending > 0,

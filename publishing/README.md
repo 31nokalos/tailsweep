@@ -1,7 +1,7 @@
 # Solana dApp Store publishing kit
 
 **Status: ready to submit, not published.** Everything that can be prepared without a funded mainnet publisher wallet
-is in this folder and in release [v1.0.2](https://github.com/31nokalos/tailsweep/releases/tag/v1.0.2). TailSweep is
+is in this folder and in release [v1.0.3](https://github.com/31nokalos/tailsweep/releases/tag/v1.0.3). TailSweep is
 **not** listed on the dApp Store yet: no publisher account, App NFT or Release NFT has been created.
 
 Sources (checked 6 Dec 2026): [Submit a new app](https://docs.solanamobile.com/dapp-store/submit-new-app),
@@ -29,12 +29,12 @@ CLI input.
 
 ### Ready (verified)
 
-- [x] **Release APK signed with a dedicated release key, not the debug key.** `tailsweep-v1.0.2-release.apk`,
+- [x] **Release APK signed with a dedicated release key, not the debug key.** `tailsweep-v1.0.3-release.apk`,
       `apksigner verify --print-certs` → `CN=TailSweep`, certificate SHA-256
       `CE:3E:F9:82:D4:21:CC:8F:60:28:94:C7:F9:4B:54:8C:9E:52:70:C3:A0:16:CE:DE:A0:4A:53:AB:78:05:BD:4A`
       (v2 signature scheme). The key is used only for the dApp Store (TailSweep is not on Google Play).
-- [x] APK, not AAB; includes `arm64-v8a` (plus `x86_64` for emulators); package `app.tailsweep`, `versionCode 3`,
-      `versionName 1.0.2`; release build (not debuggable), R8-minified, cleartext HTTP blocked.
+- [x] APK, not AAB; includes `arm64-v8a` (plus `x86_64` for emulators); package `app.tailsweep`, `versionCode 4`,
+      `versionName 1.0.3`; release build (not debuggable), R8-minified, cleartext HTTP blocked.
 - [x] Release signing is reproducible: [`plugins/with-release-signing.js`](../plugins/with-release-signing.js) (Expo
       config plugin, survives `expo prebuild`) reads the keystore from `TAILSWEEP_UPLOAD_*` env vars / Gradle properties.
 - [x] Smoke-tested on an Android 14 emulator: clean install, launch, welcome screen, Mobile Wallet Adapter connect
@@ -61,12 +61,12 @@ These steps cost SOL or need a real identity, so they were deliberately **not** 
 4. [ ] **Create the dApp** with the data from `store-listing.yaml` and the files in `media/`, then **Save and sign**:
        this mints the **App NFT** (costs SOL). Check that the listing shows both an App NFT and a wallet authority.
 5. [ ] **Submit the release** (mints the **Release NFT**, costs SOL), either in the portal (Releases → New Version →
-       upload `tailsweep-v1.0.2-release.apk`) or with the CLI (Node ≥ 22):
+       upload `tailsweep-v1.0.3-release.apk`) or with the CLI (Node ≥ 22):
 
        ```bash
        npm i -g @solana-mobile/dapp-store-cli@latest
        export DAPP_STORE_API_KEY=…   # Portal → Settings → API keys (better: --api-key-stdin)
-       dapp-store --apk-file tailsweep-v1.0.2-release.apk \
+       dapp-store --apk-file tailsweep-v1.0.3-release.apk \
          --keypair /path/to/publisher.json \
          --whats-new "Signed with the dedicated TailSweep release key." \
          --idempotency-key tailsweep-1.0.2 --verbose
