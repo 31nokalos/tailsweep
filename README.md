@@ -8,6 +8,8 @@
 CoinGecko on-chain data, tells you how much of each position you could realistically sell, and sweeps the dead
 ones in a single wallet approval, burning them and closing their accounts to get the rent SOL back.
 
+**⬇️ [Download the Android APK](https://github.com/31nokalos/tailsweep/releases/latest)**
+
 Built for _Long Tail – Seeker Mobile Apps with CoinGecko Data_. Native Android (Expo / React Native), scaffolded
 from the official Solana Mobile `expo-kit-wallet` template, with Mobile Wallet Adapter for connecting and signing.
 
@@ -68,8 +70,9 @@ answers three questions:
 
 ## Try it (judges)
 
-1. Install the APK from the GitHub release on an Android device or emulator (API 26+, arm64-v8a or x86_64):
-   `adb install tailsweep-release.apk`
+1. **[Download the APK (v1.0.1)](https://github.com/31nokalos/tailsweep/releases/download/v1.0.1/tailsweep-v1.0.1-release.apk)**
+   ([all releases](https://github.com/31nokalos/tailsweep/releases)) and install it on an Android device or emulator
+   (API 26+, arm64-v8a or x86_64): `adb install tailsweep-v1.0.1-release.apk`
 2. Install a Mobile Wallet Adapter wallet. For testing, use **Fake Wallet**
    (`fakewallet-debug.apk` from the [MWA releases](https://github.com/solana-mobile/mobile-wallet-adapter/releases),
    or `npx solana-mobile@latest device install fakewallet`).
