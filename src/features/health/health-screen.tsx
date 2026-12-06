@@ -62,6 +62,8 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
   )
 
   const loading = p.accountsQ.isLoading
+  // If market data failed for any funded token, a score would be misleading; show "—" until a retry succeeds.
+  const scoreIncomplete = !p.isMarketLoading && p.marketErrors.length > 0
   const solPrice = p.solPriceQ.data?.usd ?? null
   const solBalance = p.solBalanceQ.data
   const reclaimSol = lamportsToSol(p.reclaim.lamports)
@@ -106,7 +108,10 @@ export function HealthScreen({ subject, topBar }: { subject: Subject; topBar?: R
           {loading ? (
             <Skeleton height={96} radius={48} width={96} />
           ) : (
-            <ScoreRing label={scoreLabel(p.summary.score)} score={p.summary.score} />
+            <ScoreRing
+              label={scoreIncomplete ? 'Needs data' : scoreLabel(p.summary.score)}
+              score={scoreIncomplete ? null : p.summary.score}
+            />
           )}
         </View>
         {loading ? (

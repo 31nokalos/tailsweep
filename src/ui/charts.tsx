@@ -8,16 +8,25 @@ import type { OhlcvPoint } from '@/lib/types'
 import { colors, GRADE_META } from './theme'
 
 /** Circular 0–100 gauge. */
-export function ScoreRing({ score, size = 96, label }: { score: number; size?: number; label: string }) {
+export function ScoreRing({ score, size = 96, label }: { score: number | null; size?: number; label: string }) {
   const stroke = 9
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
-  const color = score >= 85 ? colors.accentSoft : score >= 65 ? '#A3E635' : score >= 40 ? colors.warning : colors.danger
+  const color =
+    score === null
+      ? colors.muted
+      : score >= 85
+        ? colors.accentSoft
+        : score >= 65
+          ? '#A3E635'
+          : score >= 40
+            ? colors.warning
+            : colors.danger
   return (
     <View style={{ alignItems: 'center', height: size, justifyContent: 'center', width: size }}>
       <Svg height={size} style={{ position: 'absolute' }} width={size}>
         <Circle cx={size / 2} cy={size / 2} fill="none" r={r} stroke={colors.surface2} strokeWidth={stroke} />
-        {score > 0 ? (
+        {score !== null && score > 0 ? (
           <Circle
             cx={size / 2}
             cy={size / 2}
@@ -31,7 +40,7 @@ export function ScoreRing({ score, size = 96, label }: { score: number; size?: n
           />
         ) : null}
       </Svg>
-      <Text style={{ color: colors.text, fontSize: size * 0.3, fontWeight: '800' }}>{score}</Text>
+      <Text style={{ color: colors.text, fontSize: size * 0.3, fontWeight: '800' }}>{score ?? '—'}</Text>
       <Text style={{ color, fontSize: 10, fontWeight: '700', marginTop: -2 }}>{label.toUpperCase()}</Text>
     </View>
   )
