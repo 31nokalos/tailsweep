@@ -11,11 +11,23 @@ import { usePortfolio } from '@/features/portfolio/use-portfolio'
 import { usePoolOhlcv, useTokenPools } from '@/features/portfolio/use-token-market'
 import { dexLabel, ohlcvStats } from '@/lib/coingecko'
 import { explorerUrl } from '@/lib/explorer'
-import { formatAmount, formatPct, formatSol, formatUsd, shortAddress } from '@/lib/format'
+import { formatAmount, formatPct, formatSol, formatUsd, formatValue, shortAddress } from '@/lib/format'
 import { explainGrade } from '@/lib/grading'
 import { estimatedProceedsUsd, estimatePriceImpact, exitRating, maxSellableUsd } from '@/lib/price-impact'
 import { ImpactGauge, PriceChart } from '@/ui/charts'
-import { AppButton, Banner, Card, ChangeText, CoinGeckoAttribution, GradeChip, Pill, SectionTitle, Skeleton, Stat, TokenLogo } from '@/ui/primitives'
+import {
+  AppButton,
+  Banner,
+  Card,
+  ChangeText,
+  CoinGeckoAttribution,
+  GradeChip,
+  Pill,
+  SectionTitle,
+  Skeleton,
+  Stat,
+  TokenLogo,
+} from '@/ui/primitives'
 import { colors, EXIT_META, GRADE_META } from '@/ui/theme'
 
 export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject; accountPubkey: string }) {
@@ -38,7 +50,11 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
             <Skeleton height={200} radius={24} />
           </>
         ) : (
-          <Banner message="It may have been swept or closed. Go back and refresh." title="Token account not found" tone="warning" />
+          <Banner
+            message="It may have been swept or closed. Go back and refresh."
+            title="Token account not found"
+            tone="warning"
+          />
         )}
       </View>
     )
@@ -74,8 +90,12 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
         <View className="flex-row items-center gap-3">
           <TokenLogo seed={row.mint} size={56} symbol={market?.symbol} uri={market?.imageUrl} />
           <View className="flex-1 gap-1">
-            <Text className="text-fg" numberOfLines={1} style={{ fontSize: 24, fontWeight: '800' }}>{symbol}</Text>
-            <Text className="text-dim" numberOfLines={1} style={{ fontSize: 14 }}>{name}</Text>
+            <Text className="text-fg" numberOfLines={1} style={{ fontSize: 24, fontWeight: '800' }}>
+              {symbol}
+            </Text>
+            <Text className="text-dim" numberOfLines={1} style={{ fontSize: 14 }}>
+              {name}
+            </Text>
             {!verified ? (
               <Text className="text-faint" style={{ fontSize: 11 }}>
                 Unverified name · not listed as a coin on CoinGecko
@@ -90,18 +110,22 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
 
         <View className="flex-row gap-2 rounded-2xl p-3" style={{ backgroundColor: `${gradeMeta.color}14` }}>
           <Ionicons color={gradeMeta.color} name="information-circle" size={18} />
-          <Text className="flex-1 text-dim" style={{ fontSize: 13, lineHeight: 18 }}>{explainGrade(row.grade, market, row.valueUsd)}</Text>
+          <Text className="flex-1 text-dim" style={{ fontSize: 13, lineHeight: 18 }}>
+            {explainGrade(row.grade, market, row.valueUsd)}
+          </Text>
         </View>
 
         <Card className="gap-4">
           <View className="flex-row gap-3">
             <Stat label="Your balance" sub={symbol} value={formatAmount(row.uiAmount)} />
-            <Stat label="Value" value={row.amountRaw === 0n ? '$0' : formatUsd(row.valueUsd)} />
+            <Stat label="Value" value={row.amountRaw === 0n ? '$0' : formatValue(row.valueUsd)} />
           </View>
           <View className="flex-row gap-3">
             <Stat label="Price" value={formatUsd(market?.priceUsd)} />
             <View className="flex-1 gap-1">
-              <Text className="text-dim" style={{ fontSize: 12 }}>24h change</Text>
+              <Text className="text-dim" style={{ fontSize: 12 }}>
+                24h change
+              </Text>
               <ChangeText pct={row.change24hPct} size={17} />
             </View>
           </View>
@@ -110,14 +134,21 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
         {market ? (
           <Card className="gap-3">
             <SectionTitle
-              right={stats?.changePct !== undefined && stats?.changePct !== null ? <ChangeText pct={stats.changePct} size={13} /> : null}
+              right={
+                stats?.changePct !== undefined && stats?.changePct !== null ? (
+                  <ChangeText pct={stats.changePct} size={13} />
+                ) : null
+              }
             >
               7-day price
             </SectionTitle>
             {ohlcv.isLoading ? (
               <Skeleton height={180} radius={12} />
             ) : ohlcv.data && ohlcv.data.length > 1 ? (
-              <PriceChart points={ohlcv.data} up={stats?.changePct === null || stats?.changePct === undefined ? undefined : stats.changePct >= 0} />
+              <PriceChart
+                points={ohlcv.data}
+                up={stats?.changePct === null || stats?.changePct === undefined ? undefined : stats.changePct >= 0}
+              />
             ) : (
               <View className="items-center justify-center gap-1" style={{ height: 120 }}>
                 <Ionicons color={colors.faint} name="analytics-outline" size={28} />
@@ -138,39 +169,53 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
         <Card className="gap-3" style={{ borderColor: `${exitMeta.color}55` }}>
           <SectionTitle>Exit check</SectionTitle>
           {row.amountRaw === 0n ? (
-            <Text className="text-dim" style={{ fontSize: 14 }}>Nothing to sell – this account is empty.</Text>
+            <Text className="text-dim" style={{ fontSize: 14 }}>
+              Nothing to sell – this account is empty.
+            </Text>
           ) : !market || reserve === null ? (
             <View className="gap-2">
               <Text style={{ color: exitMeta.color, fontSize: 20, fontWeight: '800' }}>No market to sell into</Text>
               <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>
-                CoinGecko has no liquidity pool for this token. A position you can&apos;t sell is only worth its rent – the
-                ~{formatSol(row.lamports)} you get back by closing the account.
+                CoinGecko has no liquidity pool for this token. A position you can&apos;t sell is only worth its rent –
+                the ~{formatSol(row.lamports)} you get back by closing the account.
               </Text>
             </View>
           ) : (
             <View className="gap-3">
               <View className="flex-row items-end justify-between">
                 <View>
-                  <Text className="text-dim" style={{ fontSize: 12 }}>Price impact to sell everything</Text>
+                  <Text className="text-dim" style={{ fontSize: 12 }}>
+                    Price impact to sell everything
+                  </Text>
                   <Text style={{ color: exitMeta.color, fontSize: 30, fontWeight: '800' }}>
                     {impact === null ? '—' : impact < 0.0001 ? '<0.01%' : formatPct(impact * 100)}
                   </Text>
                 </View>
-                <Pill color={exitMeta.color} icon={rating === 'easy' ? 'checkmark-circle' : rating === 'illiquid' ? 'close-circle' : 'alert-circle'}>
+                <Pill
+                  color={exitMeta.color}
+                  icon={
+                    rating === 'easy' ? 'checkmark-circle' : rating === 'illiquid' ? 'close-circle' : 'alert-circle'
+                  }
+                >
                   {exitMeta.label}
                 </Pill>
               </View>
               <ImpactGauge impact={impact} />
-              <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>{exitMeta.blurb}</Text>
+              <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>
+                {exitMeta.blurb}
+              </Text>
               <View className="gap-1.5 rounded-2xl bg-card2 p-3">
-                <KV k="Your position" v={formatUsd(position)} />
-                <KV k={`Top pool liquidity (${dexLabel(topPool?.dexId ?? null)})`} v={formatUsd(reserve, { compact: true })} />
-                <KV k="Est. proceeds if sold at once" v={formatUsd(proceeds)} />
+                <KV k="Your position" v={formatValue(position)} />
+                <KV
+                  k={`Top pool liquidity (${dexLabel(topPool?.dexId ?? null)})`}
+                  v={formatUsd(reserve, { compact: true })}
+                />
+                <KV k="Est. proceeds if sold at once" v={formatValue(proceeds)} />
                 <KV k="Sellable at ≤ 1% impact" v={formatUsd(sellable, { compact: true })} />
               </View>
               <Text className="text-faint" style={{ fontSize: 11, lineHeight: 15 }}>
-                Constant-product estimate: impact ≈ v / (R/2 + v), v = position, R = pool reserve. Concentrated liquidity and
-                aggregator routes can do better or worse.
+                Constant-product estimate: impact ≈ v / (R/2 + v), v = position, R = pool reserve. Concentrated
+                liquidity and aggregator routes can do better or worse.
               </Text>
             </View>
           )}
@@ -180,7 +225,11 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
           <Card className="gap-4">
             <SectionTitle>Market · CoinGecko on-chain</SectionTitle>
             <View className="flex-row gap-3">
-              <Stat label="Market cap" sub={market.marketCapUsd ? undefined : 'not reported'} value={formatUsd(market.marketCapUsd, { compact: true })} />
+              <Stat
+                label="Market cap"
+                sub={market.marketCapUsd ? undefined : 'not reported'}
+                value={formatUsd(market.marketCapUsd, { compact: true })}
+              />
               <Stat label="FDV" value={formatUsd(market.fdvUsd, { compact: true })} />
             </View>
             <View className="flex-row gap-3">
@@ -212,12 +261,20 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
                     <Ionicons color={colors.accentSoft} name="swap-horizontal" size={16} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-fg" numberOfLines={1} style={{ fontSize: 14, fontWeight: '600' }}>{pool.name}</Text>
-                    <Text className="text-faint" style={{ fontSize: 12 }}>{dexLabel(pool.dexId)}</Text>
+                    <Text className="text-fg" numberOfLines={1} style={{ fontSize: 14, fontWeight: '600' }}>
+                      {pool.name}
+                    </Text>
+                    <Text className="text-faint" style={{ fontSize: 12 }}>
+                      {dexLabel(pool.dexId)}
+                    </Text>
                   </View>
                   <View className="items-end">
-                    <Text className="text-fg" style={{ fontSize: 13, fontWeight: '600' }}>{formatUsd(pool.reserveUsd, { compact: true })}</Text>
-                    <Text className="text-faint" style={{ fontSize: 11 }}>vol {formatUsd(pool.volume24hUsd, { compact: true })}</Text>
+                    <Text className="text-fg" style={{ fontSize: 13, fontWeight: '600' }}>
+                      {formatUsd(pool.reserveUsd, { compact: true })}
+                    </Text>
+                    <Text className="text-faint" style={{ fontSize: 11 }}>
+                      vol {formatUsd(pool.volume24hUsd, { compact: true })}
+                    </Text>
                   </View>
                 </Pressable>
               ))
@@ -241,7 +298,9 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
             <View className="flex-1">
               <AppButton
                 icon="open-outline"
-                onPress={() => void Linking.openURL(explorerUrl(subject.clusterKind, `address/${row.pubkey}`, subject.rpcUrl))}
+                onPress={() =>
+                  void Linking.openURL(explorerUrl(subject.clusterKind, `address/${row.pubkey}`, subject.rpcUrl))
+                }
                 size="sm"
                 variant="secondary"
               >
@@ -251,7 +310,9 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
             <View className="flex-1">
               <AppButton
                 icon="open-outline"
-                onPress={() => void Linking.openURL(explorerUrl(subject.clusterKind, `address/${row.mint}`, subject.rpcUrl))}
+                onPress={() =>
+                  void Linking.openURL(explorerUrl(subject.clusterKind, `address/${row.mint}`, subject.rpcUrl))
+                }
                 size="sm"
                 variant="secondary"
               >
@@ -283,8 +344,12 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
 function KV({ k, v }: { k: string; v: string }) {
   return (
     <View className="flex-row items-center justify-between gap-3">
-      <Text className="shrink text-dim" numberOfLines={1} style={{ fontSize: 13 }}>{k}</Text>
-      <Text className="text-fg" style={{ fontSize: 13, fontWeight: '600' }}>{v}</Text>
+      <Text className="shrink text-dim" numberOfLines={1} style={{ fontSize: 13 }}>
+        {k}
+      </Text>
+      <Text className="text-fg" style={{ fontSize: 13, fontWeight: '600' }}>
+        {v}
+      </Text>
     </View>
   )
 }

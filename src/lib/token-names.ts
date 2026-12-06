@@ -3,7 +3,25 @@
  * hasn't listed as a coin (no `coingecko_coin_id`) are treated as untrusted: their names are
  * truncated, lightly profanity-masked and labelled "unverified" in the UI.
  */
-const BLOCKLIST = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'faggot', 'pussy', 'porn', 'whore', 'penis', 'vagina', 'rape', 'nazi', 'hitler', 'retard', 'slut', 'dildo']
+const BLOCKLIST = [
+  'fuck',
+  'shit',
+  'bitch',
+  'cunt',
+  'nigg',
+  'faggot',
+  'pussy',
+  'porn',
+  'whore',
+  'penis',
+  'vagina',
+  'rape',
+  'nazi',
+  'hitler',
+  'retard',
+  'slut',
+  'dildo',
+]
 
 export function maskProfanity(text: string): string {
   let out = text
@@ -16,12 +34,20 @@ export function maskProfanity(text: string): string {
 
 export function truncate(text: string, max: number): string {
   const chars = Array.from(text)
-  return chars.length > max ? `${chars.slice(0, max - 1).join('').trimEnd()}…` : text
+  return chars.length > max
+    ? `${chars
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`
+    : text
 }
 
 /** Collapse whitespace and strip control / zero-width characters often used in spoofed names. */
 export function cleanName(text: string): string {
-  return text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁯]/g, '').replace(/\s+/g, ' ').trim()
+  return text
+    .replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁯]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 export interface DisplayName {

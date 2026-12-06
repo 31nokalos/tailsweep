@@ -36,10 +36,21 @@ function WalletTopBar({ subject }: { subject: Subject }) {
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-2">
-          <Image source={require('../../assets/images/logo-512.png')} style={{ borderRadius: 8, height: 28, width: 28 }} />
-          <Text className="text-fg" style={{ fontSize: 18, fontWeight: '800' }}>TailSweep</Text>
+          <Image
+            source={require('../../assets/images/logo-512.png')}
+            style={{ borderRadius: 8, height: 28, width: 28 }}
+          />
+          <Text className="text-fg" style={{ fontSize: 18, fontWeight: '800' }}>
+            TailSweep
+          </Text>
         </View>
-        <Pressable accessibilityLabel="Settings" accessibilityRole="button" hitSlop={10} onPress={() => router.push('/settings')} testID="open-settings">
+        <Pressable
+          accessibilityLabel="Settings"
+          accessibilityRole="button"
+          hitSlop={10}
+          onPress={() => router.push('/settings')}
+          testID="open-settings"
+        >
           <Ionicons color={colors.muted} name="settings-outline" size={22} />
         </Pressable>
       </View>

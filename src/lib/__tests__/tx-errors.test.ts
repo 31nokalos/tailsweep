@@ -2,8 +2,14 @@ import { describeInstructionError, targetIndexForInstruction } from '../tx-error
 
 describe('tx error helpers', () => {
   it('maps token custom errors', () => {
-    expect(describeInstructionError({ InstructionError: [3, { Custom: 17 }] })).toEqual({ instructionIndex: 3, message: 'Account is frozen' })
-    expect(describeInstructionError({ InstructionError: [0n, 'InvalidAccountData'] })).toEqual({ instructionIndex: 0, message: 'Invalid Account Data' })
+    expect(describeInstructionError({ InstructionError: [3, { Custom: 17 }] })).toEqual({
+      instructionIndex: 3,
+      message: 'Account is frozen',
+    })
+    expect(describeInstructionError({ InstructionError: [0n, 'InvalidAccountData'] })).toEqual({
+      instructionIndex: 0,
+      message: 'Invalid Account Data',
+    })
     expect(describeInstructionError('AccountNotFound').message).toBe('Account Not Found')
   })
   it('finds the token account behind an instruction index', () => {

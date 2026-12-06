@@ -21,7 +21,8 @@ export function usePoolOhlcv(pool: string | null | undefined, mint: string | und
   const apiBase = useApiBase()
   return useQuery({
     queryKey: ['cg-ohlcv', apiBase, pool, mint],
-    queryFn: async () => parseOhlcv(await apiGet(`/v1/ohlcv/${pool}?timeframe=hour&aggregate=4&limit=42&token=${mint}`)),
+    queryFn: async () =>
+      parseOhlcv(await apiGet(`/v1/ohlcv/${pool}?timeframe=hour&aggregate=4&limit=42&token=${mint}`)),
     enabled: !!pool && !!mint,
     staleTime: 300_000,
     retry: (count, error) => (error as { kind?: string })?.kind !== 'not-found' && count < 1,

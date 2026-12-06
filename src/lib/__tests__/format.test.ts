@@ -1,4 +1,4 @@
-import { formatAmount, formatPct, formatSol, formatTinyDecimal, formatUsd, shortAddress } from '../format'
+import { formatAmount, formatValue, formatPct, formatSol, formatTinyDecimal, formatUsd, shortAddress } from '../format'
 
 describe('formatUsd', () => {
   it('formats ranges', () => {
@@ -35,4 +35,13 @@ describe('other formatters', () => {
     expect(formatSol(0n)).toBe('0 SOL')
   })
   it('shortAddress', () => expect(shortAddress('86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY')).toBe('86xC…2MMY'))
+})
+
+describe('formatValue', () => {
+  it('shows cents for position values', () => {
+    expect(formatValue(0.9222)).toBe('$0.92')
+    expect(formatValue(12.345)).toBe('$12.35')
+    expect(formatValue(0.004)).toBe('$0.004')
+    expect(formatValue(null)).toBe('—')
+  })
 })

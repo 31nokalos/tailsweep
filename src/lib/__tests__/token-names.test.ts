@@ -12,7 +12,12 @@ describe('token names', () => {
   })
   it('strips zero-width and control characters', () => expect(cleanName('US​DC\n  coin')).toBe('USDC coin'))
   it('marks tokens without a CoinGecko coin id as unverified', () => {
-    const d = displayTokenName({ symbol: 'bro', name: 'brohowtheFUCKDOBITCOINSWORK', coingeckoCoinId: null, fallbackSymbol: 'Ab…cd' })
+    const d = displayTokenName({
+      symbol: 'bro',
+      name: 'brohowtheFUCKDOBITCOINSWORK',
+      coingeckoCoinId: null,
+      fallbackSymbol: 'Ab…cd',
+    })
     expect(d.verified).toBe(false)
     expect(d.name).toBe('brohowtheF••KDOBITCOINSWO…')
     const v = displayTokenName({ symbol: 'Bonk', name: 'Bonk', coingeckoCoinId: 'bonk', fallbackSymbol: 'x' })

@@ -5,7 +5,8 @@ function getErrorCode(error: unknown) {
 
 function getErrorMessage(error: unknown) {
   if (error instanceof Error) return error.message
-  if (error !== null && typeof error === 'object' && 'message' in error) return String((error as { message: unknown }).message)
+  if (error !== null && typeof error === 'object' && 'message' in error)
+    return String((error as { message: unknown }).message)
   return typeof error === 'string' ? error : ''
 }
 
@@ -31,7 +32,8 @@ export function isNoWalletInstalled(error: unknown) {
 }
 
 export function walletErrorMessage(error: unknown): string {
-  if (isNoWalletInstalled(error)) return 'No Mobile Wallet Adapter wallet found. Install a Solana wallet (or Fake Wallet for testing).'
+  if (isNoWalletInstalled(error))
+    return 'No Mobile Wallet Adapter wallet found. Install a Solana wallet (or Fake Wallet for testing).'
   const message = getErrorMessage(error)
   return message || 'Unknown wallet error'
 }

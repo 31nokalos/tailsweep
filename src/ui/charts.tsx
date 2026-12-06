@@ -17,17 +17,19 @@ export function ScoreRing({ score, size = 96, label }: { score: number; size?: n
     <View style={{ alignItems: 'center', height: size, justifyContent: 'center', width: size }}>
       <Svg height={size} style={{ position: 'absolute' }} width={size}>
         <Circle cx={size / 2} cy={size / 2} fill="none" r={r} stroke={colors.surface2} strokeWidth={stroke} />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          fill="none"
-          r={r}
-          stroke={color}
-          strokeDasharray={`${(c * Math.max(0, Math.min(100, score))) / 100} ${c}`}
-          strokeLinecap="round"
-          strokeWidth={stroke}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+        {score > 0 ? (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            fill="none"
+            r={r}
+            stroke={color}
+            strokeDasharray={`${(c * Math.max(0, Math.min(100, score))) / 100} ${c}`}
+            strokeLinecap="round"
+            strokeWidth={stroke}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        ) : null}
       </Svg>
       <Text style={{ color: colors.text, fontSize: size * 0.3, fontWeight: '800' }}>{score}</Text>
       <Text style={{ color, fontSize: 10, fontWeight: '700', marginTop: -2 }}>{label.toUpperCase()}</Text>
@@ -42,14 +44,20 @@ export function GradeBar({ counts }: { counts: Record<Grade, { count: number }> 
   let x = 0
   return (
     <View className="gap-2.5">
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ borderRadius: 6, height: 10, overflow: 'hidden' }}>
+      <View
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ borderRadius: 6, height: 10, overflow: 'hidden' }}
+      >
         {width > 0 ? (
           <Svg height={10} width={width}>
             <Rect fill={colors.surface2} height={10} width={width} />
             {total > 0
               ? GRADE_ORDER.map((g) => {
                   const w = (counts[g].count / total) * width
-                  const el = w > 0 ? <Rect fill={GRADE_META[g].color} height={10} key={g} width={Math.max(w - 1.5, 1)} x={x} /> : null
+                  const el =
+                    w > 0 ? (
+                      <Rect fill={GRADE_META[g].color} height={10} key={g} width={Math.max(w - 1.5, 1)} x={x} />
+                    ) : null
                   x += w
                   return el
                 })
@@ -62,7 +70,8 @@ export function GradeBar({ counts }: { counts: Record<Grade, { count: number }> 
           <View className="flex-row items-center gap-1.5" key={g}>
             <View style={{ backgroundColor: GRADE_META[g].color, borderRadius: 3, height: 8, width: 8 }} />
             <Text className="text-dim" style={{ fontSize: 12 }}>
-              {GRADE_META[g].label.split(' ')[0]} <Text style={{ color: colors.text, fontWeight: '700' }}>{counts[g].count}</Text>
+              {GRADE_META[g].label.split(' ')[0]}{' '}
+              <Text style={{ color: colors.text, fontWeight: '700' }}>{counts[g].count}</Text>
             </Text>
           </View>
         ))}
@@ -72,7 +81,15 @@ export function GradeBar({ counts }: { counts: Record<Grade, { count: number }> 
 }
 
 /** Line + area chart of close prices with high/low guides. */
-export function PriceChart({ points, height = 180, up: upProp }: { points: readonly OhlcvPoint[]; height?: number; up?: boolean }) {
+export function PriceChart({
+  points,
+  height = 180,
+  up: upProp,
+}: {
+  points: readonly OhlcvPoint[]
+  height?: number
+  up?: boolean
+}) {
   const [width, setWidth] = useState(0)
   const pad = { bottom: 8, top: 12 }
   const closes = points.map((p) => p.c)
@@ -111,8 +128,22 @@ export function PriceChart({ points, height = 180, up: upProp }: { points: reado
       ) : null}
       {width > 0 && closes.length > 0 ? (
         <>
-          <Text style={{ color: colors.faint, fontSize: 10, left: 0, position: 'absolute', top: Math.max(0, ys(max) - 14) }}>{formatUsd(max)}</Text>
-          <Text style={{ color: colors.faint, fontSize: 10, left: 0, position: 'absolute', top: Math.min(height - 12, ys(min) + 2) }}>{formatUsd(min)}</Text>
+          <Text
+            style={{ color: colors.faint, fontSize: 10, left: 0, position: 'absolute', top: Math.max(0, ys(max) - 14) }}
+          >
+            {formatUsd(max)}
+          </Text>
+          <Text
+            style={{
+              color: colors.faint,
+              fontSize: 10,
+              left: 0,
+              position: 'absolute',
+              top: Math.min(height - 12, ys(min) + 2),
+            }}
+          >
+            {formatUsd(min)}
+          </Text>
         </>
       ) : null}
     </View>
@@ -135,11 +166,27 @@ export function ImpactGauge({ impact }: { impact: number | null }) {
       {width > 0 ? (
         <Svg height={22} width={width}>
           {zones.map(([a, b, c]) => (
-            <Rect fill={c} height={6} key={a} opacity={0.35} rx={2} width={(pos(b) - pos(a)) * width - 2} x={pos(a) * width} y={8} />
+            <Rect
+              fill={c}
+              height={6}
+              key={a}
+              opacity={0.35}
+              rx={2}
+              width={(pos(b) - pos(a)) * width - 2}
+              x={pos(a) * width}
+              y={8}
+            />
           ))}
           {impact !== null ? (
             <>
-              <Rect fill={colors.text} height={18} rx={2} width={4} x={Math.min(width - 4, pos(impact) * width - 2)} y={2} />
+              <Rect
+                fill={colors.text}
+                height={18}
+                rx={2}
+                width={4}
+                x={Math.min(width - 4, pos(impact) * width - 2)}
+                y={2}
+              />
             </>
           ) : null}
         </Svg>

@@ -34,8 +34,16 @@ export const GRADE_META: Record<Grade, GradeMeta> = {
 
 export const EXIT_META: Record<ExitRating, { label: string; color: string; blurb: string }> = {
   easy: { label: 'Easy exit', color: '#34D399', blurb: 'The top pool can absorb your whole position.' },
-  moderate: { label: 'Some slippage', color: '#FBBF24', blurb: 'Selling everything at once moves the price noticeably.' },
-  hard: { label: 'Hard exit', color: '#FB923C', blurb: 'Your position is large relative to the pool – sell in pieces.' },
+  moderate: {
+    label: 'Some slippage',
+    color: '#FBBF24',
+    blurb: 'Selling everything at once moves the price noticeably.',
+  },
+  hard: {
+    label: 'Hard exit',
+    color: '#FB923C',
+    blurb: 'Your position is large relative to the pool – sell in pieces.',
+  },
   illiquid: { label: 'No real exit', color: '#F87171', blurb: 'There is not enough liquidity to sell this position.' },
 }
 

@@ -8,7 +8,11 @@ import { alpha, colors, GRADE_META } from './theme'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 
-export function Card({ children, className = '', style }: PropsWithChildren<{ className?: string; style?: ViewStyle }>) {
+export function Card({
+  children,
+  className = '',
+  style,
+}: PropsWithChildren<{ className?: string; style?: ViewStyle }>) {
   return (
     <View className={`rounded-3xl border border-line bg-card p-4 ${className}`} style={style}>
       {children}
@@ -63,7 +67,11 @@ export function AppButton({
         opacity: isDisabled ? 0.45 : pressed ? 0.8 : 1,
       })}
     >
-      {loading ? <ActivityIndicator color={s.fg} size="small" /> : icon ? <Ionicons color={s.fg} name={icon} size={fontSize + 3} /> : null}
+      {loading ? (
+        <ActivityIndicator color={s.fg} size="small" />
+      ) : icon ? (
+        <Ionicons color={s.fg} name={icon} size={fontSize + 3} />
+      ) : null}
       <Text style={{ color: s.fg, fontSize, fontWeight: '700' }}>{children}</Text>
     </Pressable>
   )
@@ -73,7 +81,10 @@ export function GradeChip({ grade, compact }: { grade: Grade; compact?: boolean 
   const m = GRADE_META[grade]
   const label = compact && grade === 'dead' ? 'Dead' : m.label
   return (
-    <View className="flex-row items-center gap-1 self-start rounded-full px-2 py-0.5" style={{ backgroundColor: alpha(m.color, 0.14) }}>
+    <View
+      className="flex-row items-center gap-1 self-start rounded-full px-2 py-0.5"
+      style={{ backgroundColor: alpha(m.color, 0.14) }}
+    >
       <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: m.color }} />
       <Text style={{ color: m.color, fontSize: 11, fontWeight: '700' }}>{label}</Text>
     </View>
@@ -82,7 +93,10 @@ export function GradeChip({ grade, compact }: { grade: Grade; compact?: boolean 
 
 export function Pill({ children, color = colors.muted, icon }: PropsWithChildren<{ color?: string; icon?: IconName }>) {
   return (
-    <View className="flex-row items-center gap-1 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: alpha(color, 0.14) }}>
+    <View
+      className="flex-row items-center gap-1 self-start rounded-full px-2.5 py-1"
+      style={{ backgroundColor: alpha(color, 0.14) }}
+    >
       {icon ? <Ionicons color={color} name={icon} size={12} /> : null}
       <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{children}</Text>
     </View>
@@ -98,7 +112,17 @@ function hashColor(seed: string) {
 
 const LOGO_HEADERS = { 'User-Agent': 'TailSweep/1.0 (Android; +https://www.coingecko.com)' }
 
-export function TokenLogo({ uri, symbol, seed, size = 40 }: { uri?: string | null; symbol?: string | null; seed: string; size?: number }) {
+export function TokenLogo({
+  uri,
+  symbol,
+  seed,
+  size = 40,
+}: {
+  uri?: string | null
+  symbol?: string | null
+  seed: string
+  size?: number
+}) {
   const [failed, setFailed] = useState(false)
   if (uri && !failed) {
     return (
@@ -112,18 +136,39 @@ export function TokenLogo({ uri, symbol, seed, size = 40 }: { uri?: string | nul
     )
   }
   const c = hashColor(seed)
-  const letters = (symbol ?? '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?'
+  const letters =
+    (symbol ?? '?')
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || '?'
   return (
     <View
       className="items-center justify-center"
-      style={{ backgroundColor: alpha(c, 0.2), borderColor: alpha(c, 0.5), borderRadius: size / 2, borderWidth: 1, height: size, width: size }}
+      style={{
+        backgroundColor: alpha(c, 0.2),
+        borderColor: alpha(c, 0.5),
+        borderRadius: size / 2,
+        borderWidth: 1,
+        height: size,
+        width: size,
+      }}
     >
       <Text style={{ color: c, fontSize: size * 0.34, fontWeight: '800' }}>{letters}</Text>
     </View>
   )
 }
 
-export function Skeleton({ height = 14, width = '100%', radius = 8, style }: { height?: number; width?: number | `${number}%`; radius?: number; style?: ViewStyle }) {
+export function Skeleton({
+  height = 14,
+  width = '100%',
+  radius = 8,
+  style,
+}: {
+  height?: number
+  width?: number | `${number}%`
+  radius?: number
+  style?: ViewStyle
+}) {
   const [opacity] = useState(() => new Animated.Value(0.35))
   useEffect(() => {
     const loop = Animated.loop(
@@ -135,7 +180,11 @@ export function Skeleton({ height = 14, width = '100%', radius = 8, style }: { h
     loop.start()
     return () => loop.stop()
   }, [opacity])
-  return <Animated.View style={[{ backgroundColor: colors.surface2, borderRadius: radius, height, opacity, width }, style]} />
+  return (
+    <Animated.View
+      style={[{ backgroundColor: colors.surface2, borderRadius: radius, height, opacity, width }, style]}
+    />
+  )
 }
 
 export function SkeletonRow() {
@@ -167,14 +216,35 @@ export function Banner({
   actionLabel?: string
   onAction?: () => void
 }) {
-  const color = tone === 'danger' ? colors.danger : tone === 'warning' ? colors.warning : tone === 'success' ? colors.accentSoft : '#7DD3FC'
-  const icon: IconName = tone === 'danger' ? 'alert-circle' : tone === 'warning' ? 'warning' : tone === 'success' ? 'checkmark-circle' : 'information-circle'
+  const color =
+    tone === 'danger'
+      ? colors.danger
+      : tone === 'warning'
+        ? colors.warning
+        : tone === 'success'
+          ? colors.accentSoft
+          : '#7DD3FC'
+  const icon: IconName =
+    tone === 'danger'
+      ? 'alert-circle'
+      : tone === 'warning'
+        ? 'warning'
+        : tone === 'success'
+          ? 'checkmark-circle'
+          : 'information-circle'
   return (
-    <View className="flex-row gap-3 rounded-2xl p-3.5" style={{ backgroundColor: alpha(color, 0.1), borderColor: alpha(color, 0.35), borderWidth: 1 }}>
+    <View
+      className="flex-row gap-3 rounded-2xl p-3.5"
+      style={{ backgroundColor: alpha(color, 0.1), borderColor: alpha(color, 0.35), borderWidth: 1 }}
+    >
       <Ionicons color={color} name={icon} size={20} />
       <View className="flex-1 gap-1">
         <Text style={{ color, fontSize: 14, fontWeight: '700' }}>{title}</Text>
-        {message ? <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>{message}</Text> : null}
+        {message ? (
+          <Text className="text-dim" style={{ fontSize: 13, lineHeight: 18 }}>
+            {message}
+          </Text>
+        ) : null}
         {actionLabel && onAction ? (
           <Pressable accessibilityRole="button" className="mt-1 self-start" hitSlop={8} onPress={onAction}>
             <Text style={{ color, fontSize: 13, fontWeight: '700' }}>{actionLabel} →</Text>
@@ -199,7 +269,8 @@ export function CoinGeckoAttribution({ compact }: { compact?: boolean }) {
     >
       <GeckoMark size={compact ? 13 : 15} />
       <Text className="text-dim" style={{ fontSize: compact ? 11 : 12 }}>
-        Market data by <Text style={{ color: '#8DC63F', fontWeight: '700', textDecorationLine: 'underline' }}>CoinGecko</Text>
+        Market data by{' '}
+        <Text style={{ color: '#8DC63F', fontWeight: '700', textDecorationLine: 'underline' }}>CoinGecko</Text>
       </Text>
     </Pressable>
   )
@@ -213,7 +284,10 @@ function GeckoMark({ size }: { size: number }) {
 export function SectionTitle({ children, right }: PropsWithChildren<{ right?: ReactNode }>) {
   return (
     <View className="flex-row items-center justify-between">
-      <Text className="text-dim" style={{ fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}>
+      <Text
+        className="text-dim"
+        style={{ fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}
+      >
         {children}
       </Text>
       {right}
@@ -221,20 +295,45 @@ export function SectionTitle({ children, right }: PropsWithChildren<{ right?: Re
   )
 }
 
-export function Stat({ label, value, sub, valueColor }: { label: string; value: string; sub?: string; valueColor?: string }) {
+export function Stat({
+  label,
+  value,
+  sub,
+  valueColor,
+}: {
+  label: string
+  value: string
+  sub?: string
+  valueColor?: string
+}) {
   return (
     <View className="flex-1 gap-1">
-      <Text className="text-dim" style={{ fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: valueColor ?? colors.text, fontSize: 17, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit>
+      <Text className="text-dim" style={{ fontSize: 12 }}>
+        {label}
+      </Text>
+      <Text
+        style={{ color: valueColor ?? colors.text, fontSize: 17, fontWeight: '700' }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
       </Text>
-      {sub ? <Text className="text-faint" style={{ fontSize: 11 }}>{sub}</Text> : null}
+      {sub ? (
+        <Text className="text-faint" style={{ fontSize: 11 }}>
+          {sub}
+        </Text>
+      ) : null}
     </View>
   )
 }
 
 export function ChangeText({ pct, size = 12 }: { pct: number | null; size?: number }) {
-  if (pct === null || !Number.isFinite(pct)) return <Text className="text-faint" style={{ fontSize: size }}>—</Text>
+  if (pct === null || !Number.isFinite(pct))
+    return (
+      <Text className="text-faint" style={{ fontSize: size }}>
+        —
+      </Text>
+    )
   const up = pct >= 0
   return (
     <Text style={{ color: up ? colors.up : colors.down, fontSize: size, fontWeight: '600' }}>

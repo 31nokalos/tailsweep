@@ -66,7 +66,8 @@ export function parseTokensMulti(body: unknown): Map<string, MarketInfo> {
     const mint = str(a.address) ?? stripNetworkPrefix(item.id)
     if (!mint) continue
     const topPools = ((item.relationships as Json | undefined)?.top_pools as Json | undefined)?.data
-    const topPoolAddress = Array.isArray(topPools) && topPools.length ? stripNetworkPrefix((topPools[0] as Json).id) : null
+    const topPoolAddress =
+      Array.isArray(topPools) && topPools.length ? stripNetworkPrefix((topPools[0] as Json).id) : null
     out.set(mint, {
       mint,
       name: str(a.name),
@@ -109,7 +110,14 @@ export function parseOhlcv(body: unknown): OhlcvPoint[] {
   if (!Array.isArray(rows)) return []
   return (rows as unknown[])
     .filter((r): r is unknown[] => Array.isArray(r) && r.length >= 5)
-    .map((r) => ({ t: num(r[0]) ?? 0, o: num(r[1]) ?? 0, h: num(r[2]) ?? 0, l: num(r[3]) ?? 0, c: num(r[4]) ?? 0, v: num(r[5]) ?? 0 }))
+    .map((r) => ({
+      t: num(r[0]) ?? 0,
+      o: num(r[1]) ?? 0,
+      h: num(r[2]) ?? 0,
+      l: num(r[3]) ?? 0,
+      c: num(r[4]) ?? 0,
+      v: num(r[5]) ?? 0,
+    }))
     .filter((p) => p.t > 0 && p.c > 0)
     .sort((a, b) => a.t - b.t)
 }
@@ -144,7 +152,7 @@ const DEX_NAMES: Record<string, string> = {
   'meteora-dbc': 'Meteora DBC',
   'pump-fun': 'Pump.fun',
   pumpswap: 'PumpSwap',
-  'fluxbeam': 'FluxBeam',
+  fluxbeam: 'FluxBeam',
   lifinity: 'Lifinity',
   'lifinity-v2': 'Lifinity v2',
   phoenix: 'Phoenix',

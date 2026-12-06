@@ -19,7 +19,12 @@ export function explorerUrl(kind: ClusterKind, path: `tx/${string}` | `address/$
 }
 
 /** Solscan link; Solscan has no localnet, so fall back to Solana Explorer there. */
-export function solscanUrl(kind: ClusterKind, path: `tx/${string}` | `account/${string}` | `token/${string}`, rpcUrl?: string) {
-  if (kind === 'localnet') return explorerUrl(kind, path.replace(/^(account|token)\//, 'address/') as `address/${string}`, rpcUrl)
+export function solscanUrl(
+  kind: ClusterKind,
+  path: `tx/${string}` | `account/${string}` | `token/${string}`,
+  rpcUrl?: string,
+) {
+  if (kind === 'localnet')
+    return explorerUrl(kind, path.replace(/^(account|token)\//, 'address/') as `address/${string}`, rpcUrl)
   return `https://solscan.io/${path}${kind === 'mainnet' ? '' : `?cluster=${kind}`}`
 }

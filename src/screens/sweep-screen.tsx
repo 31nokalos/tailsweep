@@ -13,7 +13,7 @@ import { type PortfolioRow, tokenAccountsKey, usePortfolio } from '@/features/po
 import { executeSweep, type SweepPhase, type SweepResult } from '@/features/sweep/execute-sweep'
 import { isWalletCancellation, walletErrorMessage } from '@/features/wallet/wallet-errors'
 import { explorerUrl, solscanUrl } from '@/lib/explorer'
-import { formatAmount, formatSol, formatUsd, lamportsToSol, shortAddress } from '@/lib/format'
+import { formatAmount, formatSol, formatValue, lamportsToSol, shortAddress } from '@/lib/format'
 import { estimateSweep, type SweepTarget } from '@/lib/sweep'
 import { AppButton, Banner, Card, CoinGeckoAttribution, GradeChip, SkeletonRow, TokenLogo } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
@@ -21,7 +21,11 @@ import { colors } from '@/ui/theme'
 type Group = 'recommended' | 'review' | 'unchecked' | 'valuable' | 'blocked'
 const GROUPS: { key: Group; title: string; hint: string }[] = [
   { key: 'recommended', title: 'Recommended', hint: 'Dead, dust and empty accounts – pre-selected' },
-  { key: 'review', title: 'Review first', hint: 'No 24h volume, but still quoted at $1 or more – check the exit before burning' },
+  {
+    key: 'review',
+    title: 'Review first',
+    hint: 'No 24h volume, but still quoted at $1 or more – check the exit before burning',
+  },
   { key: 'unchecked', title: 'Unchecked', hint: 'No market data yet – select only if you know it is junk' },
   { key: 'valuable', title: 'Has real liquidity', hint: 'Healthy or thin tokens – sell them instead of burning' },
   { key: 'blocked', title: "Can't be swept", hint: 'Frozen, foreign close authority, wrapped SOL…' },
@@ -92,8 +96,8 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
         r.grade === 'unchecked'
           ? 'TailSweep could not check this token with CoinGecko. Only burn it if you are sure it is worthless.'
           : r.grade === 'dead'
-            ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatUsd(r.valueUsd)}. Check the exit on its detail page before burning.`
-            : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatUsd(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
+            ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatValue(r.valueUsd)}. Check the exit on its detail page before burning.`
+            : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatValue(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
         [
           { style: 'cancel', text: 'Keep it' },
           {
@@ -161,8 +165,12 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
           ) : (
             <View className="items-center gap-2 p-10">
               <Ionicons color={colors.faint} name="checkmark-done-circle-outline" size={44} />
-              <Text className="text-fg" style={{ fontSize: 16, fontWeight: '700' }}>Nothing to sweep</Text>
-              <Text className="text-center text-dim" style={{ fontSize: 13 }}>This wallet has no token accounts on {subject.clusterLabel}.</Text>
+              <Text className="text-fg" style={{ fontSize: 16, fontWeight: '700' }}>
+                Nothing to sweep
+              </Text>
+              <Text className="text-center text-dim" style={{ fontSize: 13 }}>
+                This wallet has no token accounts on {subject.clusterLabel}.
+              </Text>
             </View>
           )
         }
@@ -170,9 +178,15 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
         ListHeaderComponent={
           <View className="gap-3 px-4 pb-1 pt-2">
             {subject.clusterKind === 'mainnet' ? (
-              <Banner message="Burning on mainnet destroys real tokens. Double-check every selection." title="You are on mainnet" tone="warning" />
+              <Banner
+                message="Burning on mainnet destroys real tokens. Double-check every selection."
+                title="You are on mainnet"
+                tone="warning"
+              />
             ) : null}
-            {p.isMarketLoading ? <Banner message="Waiting for CoinGecko before pre-selecting anything." title="Checking tokens…" /> : null}
+            {p.isMarketLoading ? (
+              <Banner message="Waiting for CoinGecko before pre-selecting anything." title="Checking tokens…" />
+            ) : null}
             <View className="flex-row items-center justify-between">
               <Text className="text-dim" style={{ fontSize: 13 }}>
                 {selected.size} of {p.rows.filter((r) => !r.blocker).length} selected
@@ -185,7 +199,11 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                 >
                   Recommended
                 </Text>
-                <Text accessibilityRole="button" onPress={() => setSelected(new Set())} style={{ color: colors.muted, fontSize: 13, fontWeight: '700' }}>
+                <Text
+                  accessibilityRole="button"
+                  onPress={() => setSelected(new Set())}
+                  style={{ color: colors.muted, fontSize: 13, fontWeight: '700' }}
+                >
                   Clear
                 </Text>
               </View>
@@ -200,7 +218,9 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
             <Text className="text-fg" style={{ fontSize: 15, fontWeight: '800' }}>
               {section.title} <Text className="text-faint">{section.data.length}</Text>
             </Text>
-            <Text className="text-faint" style={{ fontSize: 12 }}>{section.hint}</Text>
+            <Text className="text-faint" style={{ fontSize: 12 }}>
+              {section.hint}
+            </Text>
           </View>
         )}
         sections={sections}
@@ -213,30 +233,61 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
       >
         <View className="flex-row justify-between">
           <View>
-            <Text className="text-dim" style={{ fontSize: 12 }}>You reclaim</Text>
+            <Text className="text-dim" style={{ fontSize: 12 }}>
+              You reclaim
+            </Text>
             <Text className="text-fg" style={{ fontSize: 20, fontWeight: '800' }}>
               {formatSol(estimate.reclaimLamports)}
               {solPrice !== null && estimate.accounts > 0 ? (
-                <Text className="text-dim" style={{ fontSize: 13 }}>{`  ≈ ${formatUsd(lamportsToSol(estimate.reclaimLamports) * solPrice)}`}</Text>
+                <Text
+                  className="text-dim"
+                  style={{ fontSize: 13 }}
+                >{`  ≈ ${formatValue(lamportsToSol(estimate.reclaimLamports) * solPrice)}`}</Text>
               ) : null}
             </Text>
           </View>
           <View className="items-end">
-            <Text className="text-dim" style={{ fontSize: 12 }}>Value forfeited</Text>
-            <Text style={{ color: forfeited > 0 ? colors.warning : colors.text, fontSize: 16, fontWeight: '700' }}>{formatUsd(forfeited)}</Text>
+            <Text className="text-dim" style={{ fontSize: 12 }}>
+              Value forfeited
+            </Text>
+            <Text style={{ color: forfeited > 0 ? colors.warning : colors.text, fontSize: 16, fontWeight: '700' }}>
+              {formatValue(forfeited)}
+            </Text>
           </View>
         </View>
-        <AppButton disabled={chosen.length === 0} icon="flame" onPress={() => { setUnderstood(false); setError(null); setConfirmOpen(true) }} size="lg" testID="review-sweep">
+        <AppButton
+          disabled={chosen.length === 0}
+          icon="flame"
+          onPress={() => {
+            setUnderstood(false)
+            setError(null)
+            setConfirmOpen(true)
+          }}
+          size="lg"
+          testID="review-sweep"
+        >
           {chosen.length === 0 ? 'Select accounts' : `Sweep ${chosen.length} account${chosen.length === 1 ? '' : 's'}`}
         </AppButton>
       </View>
 
-      <Modal animationType="slide" onRequestClose={() => { if (!phase) setConfirmOpen(false) }} transparent visible={confirmOpen}>
+      <Modal
+        animationType="slide"
+        onRequestClose={() => {
+          if (!phase) setConfirmOpen(false)
+        }}
+        transparent
+        visible={confirmOpen}
+      >
         <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-          <View className="gap-4 rounded-t-3xl border border-line bg-card px-5 pt-5" style={{ paddingBottom: Math.max(insets.bottom, 16) + 4 }}>
+          <View
+            className="gap-4 rounded-t-3xl border border-line bg-card px-5 pt-5"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) + 4 }}
+          >
             {phase ? (
               <View className="gap-4 py-2">
-                <Text className="text-fg" style={{ fontSize: 20, fontWeight: '800' }}>Sweeping…</Text>
+                <Text className="text-fg" style={{ fontSize: 20, fontWeight: '800' }}>
+                  Sweeping…
+                </Text>
                 {PHASES.map((ph, i) => {
                   const current = PHASES.findIndex((x) => x.key === phase)
                   const state = i < current ? 'done' : i === current ? 'active' : 'todo'
@@ -245,9 +296,19 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                       {state === 'active' ? (
                         <ActivityIndicator color={colors.accent} size="small" />
                       ) : (
-                        <Ionicons color={state === 'done' ? colors.accentSoft : colors.faint} name={state === 'done' ? 'checkmark-circle' : 'ellipse-outline'} size={20} />
+                        <Ionicons
+                          color={state === 'done' ? colors.accentSoft : colors.faint}
+                          name={state === 'done' ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={20}
+                        />
                       )}
-                      <Text style={{ color: state === 'todo' ? colors.faint : colors.text, fontSize: 15, fontWeight: state === 'active' ? '700' : '500' }}>
+                      <Text
+                        style={{
+                          color: state === 'todo' ? colors.faint : colors.text,
+                          fontSize: 15,
+                          fontWeight: state === 'active' ? '700' : '500',
+                        }}
+                      >
                         {ph.label}
                         {ph.key === 'signing' && state === 'active' ? ' – approve in your wallet' : ''}
                       </Text>
@@ -258,7 +319,10 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
             ) : (
               <ScrollView style={{ maxHeight: 520 }} contentContainerClassName="gap-4">
                 <View className="flex-row items-center gap-3">
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: 'rgba(248,113,113,0.15)' }}>
+                  <View
+                    className="h-11 w-11 items-center justify-center rounded-2xl"
+                    style={{ backgroundColor: 'rgba(248,113,113,0.15)' }}
+                  >
                     <Ionicons color={colors.danger} name="flame" size={22} />
                   </View>
                   <Text className="flex-1 text-fg" style={{ fontSize: 20, fontWeight: '800' }}>
@@ -267,10 +331,22 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                 </View>
                 <View className="gap-2 rounded-2xl bg-card2 p-3.5">
                   <Line icon="flame-outline" text={`${burnCount} token balance${burnCount === 1 ? '' : 's'} burned`} />
-                  <Line icon="close-circle-outline" text={`${chosen.length} account${chosen.length === 1 ? '' : 's'} closed`} />
-                  <Line icon="arrow-down-circle-outline" text={`≈ ${formatSol(estimate.netLamports)} back to ${shortAddress(subject.owner)} (after fees)`} />
-                  <Line icon="pricetag-outline" text={`Value forfeited: ${formatUsd(forfeited)} at CoinGecko prices`} />
-                  <Line icon="layers-outline" text={`${estimate.transactions} transaction${estimate.transactions === 1 ? '' : 's'}, one wallet approval · ${subject.clusterLabel}`} />
+                  <Line
+                    icon="close-circle-outline"
+                    text={`${chosen.length} account${chosen.length === 1 ? '' : 's'} closed`}
+                  />
+                  <Line
+                    icon="arrow-down-circle-outline"
+                    text={`≈ ${formatSol(estimate.netLamports)} back to ${shortAddress(subject.owner)} (after fees)`}
+                  />
+                  <Line
+                    icon="pricetag-outline"
+                    text={`Value forfeited: ${formatValue(forfeited)} at CoinGecko prices`}
+                  />
+                  <Line
+                    icon="layers-outline"
+                    text={`${estimate.transactions} transaction${estimate.transactions === 1 ? '' : 's'}, one wallet approval · ${subject.clusterLabel}`}
+                  />
                 </View>
                 {risky.length > 0 ? (
                   <Banner
@@ -279,10 +355,26 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                     tone="danger"
                   />
                 ) : null}
-                <Banner message="Burned tokens are destroyed forever. This cannot be undone." title="Burning is permanent" tone="danger" />
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: understood }} className="flex-row items-center gap-3" onPress={() => setUnderstood((u) => !u)} testID="understand">
-                  <Ionicons color={understood ? colors.accent : colors.muted} name={understood ? 'checkbox' : 'square-outline'} size={24} />
-                  <Text className="flex-1 text-fg" style={{ fontSize: 14 }}>I understand burning is permanent</Text>
+                <Banner
+                  message="Burned tokens are destroyed forever. This cannot be undone."
+                  title="Burning is permanent"
+                  tone="danger"
+                />
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: understood }}
+                  className="flex-row items-center gap-3"
+                  onPress={() => setUnderstood((u) => !u)}
+                  testID="understand"
+                >
+                  <Ionicons
+                    color={understood ? colors.accent : colors.muted}
+                    name={understood ? 'checkbox' : 'square-outline'}
+                    size={24}
+                  />
+                  <Text className="flex-1 text-fg" style={{ fontSize: 14 }}>
+                    I understand burning is permanent
+                  </Text>
                 </Pressable>
                 {error ? <Banner title={error} tone="warning" /> : null}
               </ScrollView>
@@ -290,10 +382,18 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
             {!phase ? (
               <View className="flex-row gap-3">
                 <View className="flex-1">
-                  <AppButton onPress={() => setConfirmOpen(false)} variant="secondary">Cancel</AppButton>
+                  <AppButton onPress={() => setConfirmOpen(false)} variant="secondary">
+                    Cancel
+                  </AppButton>
                 </View>
                 <View className="flex-[1.6]">
-                  <AppButton disabled={!understood} icon="finger-print" onPress={() => void run()} testID="confirm-sweep" variant="danger">
+                  <AppButton
+                    disabled={!understood}
+                    icon="finger-print"
+                    onPress={() => void run()}
+                    testID="confirm-sweep"
+                    variant="danger"
+                  >
                     Sign in wallet
                   </AppButton>
                 </View>
@@ -310,12 +410,22 @@ function Line({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['nam
   return (
     <View className="flex-row items-center gap-2.5">
       <Ionicons color={colors.muted} name={icon} size={16} />
-      <Text className="flex-1 text-fg" style={{ fontSize: 14 }}>{text}</Text>
+      <Text className="flex-1 text-fg" style={{ fontSize: 14 }}>
+        {text}
+      </Text>
     </View>
   )
 }
 
-function SweepRow({ row, selected, onToggle }: { row: PortfolioRow; selected: boolean; onToggle: (r: PortfolioRow) => void }) {
+function SweepRow({
+  row,
+  selected,
+  onToggle,
+}: {
+  row: PortfolioRow
+  selected: boolean
+  onToggle: (r: PortfolioRow) => void
+}) {
   const { symbol, name } = tokenLabel(row)
   const disabled = !!row.blocker
   return (
@@ -327,15 +437,24 @@ function SweepRow({ row, selected, onToggle }: { row: PortfolioRow; selected: bo
       onPress={() => onToggle(row)}
       style={{ opacity: disabled ? 0.5 : 1 }}
     >
-      <Ionicons color={selected ? colors.accent : colors.faint} name={disabled ? 'remove-circle-outline' : selected ? 'checkbox' : 'square-outline'} size={24} />
+      <Ionicons
+        color={selected ? colors.accent : colors.faint}
+        name={disabled ? 'remove-circle-outline' : selected ? 'checkbox' : 'square-outline'}
+        size={24}
+      />
       <TokenLogo seed={row.mint} size={36} symbol={row.market?.symbol} uri={row.market?.imageUrl} />
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center gap-2">
-          <Text className="shrink text-fg" numberOfLines={1} style={{ fontSize: 14, fontWeight: '700' }}>{symbol}</Text>
+          <Text className="shrink text-fg" numberOfLines={1} style={{ fontSize: 14, fontWeight: '700' }}>
+            {symbol}
+          </Text>
           <GradeChip compact grade={row.grade} />
         </View>
         <Text className="text-dim" numberOfLines={1} style={{ fontSize: 12 }}>
-          {row.blocker ?? (row.amountRaw === 0n ? `Empty · ${name}` : `${formatAmount(row.uiAmount)} · ${row.valueUsd === null ? 'no price' : formatUsd(row.valueUsd)}`)}
+          {row.blocker ??
+            (row.amountRaw === 0n
+              ? `Empty · ${name}`
+              : `${formatAmount(row.uiAmount)} · ${row.valueUsd === null ? 'no price' : formatValue(row.valueUsd)}`)}
         </Text>
       </View>
       <Text style={{ color: colors.accentSoft, fontSize: 12, fontWeight: '700' }}>+{formatSol(row.lamports)}</Text>
@@ -343,7 +462,17 @@ function SweepRow({ row, selected, onToggle }: { row: PortfolioRow; selected: bo
   )
 }
 
-function SweepResultView({ result, subject, solPrice, onDone }: { result: SweepResult; subject: Subject; solPrice: number | null; onDone: () => void }) {
+function SweepResultView({
+  result,
+  subject,
+  solPrice,
+  onDone,
+}: {
+  result: SweepResult
+  subject: Subject
+  solPrice: number | null
+  onDone: () => void
+}) {
   const ok = result.batches.filter((b) => b.status === 'confirmed')
   const failed = result.batches.filter((b) => b.status === 'failed')
   const closed = ok.reduce((s, b) => s + b.targets.length, 0)
@@ -351,8 +480,15 @@ function SweepResultView({ result, subject, solPrice, onDone }: { result: SweepR
   return (
     <ScrollView contentContainerClassName="gap-4 p-4" style={{ backgroundColor: colors.bg }}>
       <View className="items-center gap-2 py-4">
-        <View className="h-20 w-20 items-center justify-center rounded-full" style={{ backgroundColor: failed.length && !ok.length ? 'rgba(248,113,113,0.15)' : 'rgba(16,185,129,0.15)' }}>
-          <Ionicons color={failed.length && !ok.length ? colors.danger : colors.accentSoft} name={failed.length && !ok.length ? 'close' : 'sparkles'} size={40} />
+        <View
+          className="h-20 w-20 items-center justify-center rounded-full"
+          style={{ backgroundColor: failed.length && !ok.length ? 'rgba(248,113,113,0.15)' : 'rgba(16,185,129,0.15)' }}
+        >
+          <Ionicons
+            color={failed.length && !ok.length ? colors.danger : colors.accentSoft}
+            name={failed.length && !ok.length ? 'close' : 'sparkles'}
+            size={40}
+          />
         </View>
         <Text className="text-fg" style={{ fontSize: 24, fontWeight: '800' }} testID="sweep-result-title">
           {ok.length ? `Swept ${closed} account${closed === 1 ? '' : 's'}` : 'Sweep failed'}
@@ -360,7 +496,12 @@ function SweepResultView({ result, subject, solPrice, onDone }: { result: SweepR
         <Text style={{ color: delta >= 0n ? colors.accentSoft : colors.danger, fontSize: 18, fontWeight: '700' }}>
           {delta >= 0n ? '+' : '−'}
           {formatSol(delta >= 0n ? delta : -delta, 6)}
-          {solPrice !== null ? <Text className="text-dim" style={{ fontSize: 14 }}>{`  ≈ ${formatUsd(lamportsToSol(delta) * solPrice)}`}</Text> : null}
+          {solPrice !== null ? (
+            <Text
+              className="text-dim"
+              style={{ fontSize: 14 }}
+            >{`  ≈ ${formatValue(lamportsToSol(delta) * solPrice)}`}</Text>
+          ) : null}
         </Text>
         <Text className="text-dim" style={{ fontSize: 13 }}>
           SOL balance {formatSol(result.balanceBefore)} → {formatSol(result.balanceAfter)}
@@ -369,23 +510,43 @@ function SweepResultView({ result, subject, solPrice, onDone }: { result: SweepR
       {result.batches.map((b) => (
         <Card className="gap-2" key={b.index}>
           <View className="flex-row items-center gap-2">
-            <Ionicons color={b.status === 'confirmed' ? colors.accentSoft : colors.danger} name={b.status === 'confirmed' ? 'checkmark-circle' : 'alert-circle'} size={20} />
+            <Ionicons
+              color={b.status === 'confirmed' ? colors.accentSoft : colors.danger}
+              name={b.status === 'confirmed' ? 'checkmark-circle' : 'alert-circle'}
+              size={20}
+            />
             <Text className="flex-1 text-fg" style={{ fontSize: 15, fontWeight: '700' }}>
               Transaction {b.index + 1} · {b.targets.length} account{b.targets.length === 1 ? '' : 's'}
             </Text>
           </View>
-          {b.signature ? <Text className="text-dim" style={{ fontFamily: 'monospace', fontSize: 12 }}>{shortAddress(b.signature, 10)}</Text> : null}
+          {b.signature ? (
+            <Text className="text-dim" style={{ fontFamily: 'monospace', fontSize: 12 }}>
+              {shortAddress(b.signature, 10)}
+            </Text>
+          ) : null}
           {b.error ? <Text style={{ color: colors.danger, fontSize: 12 }}>{b.error}</Text> : null}
           {b.signature ? (
             <View className="flex-row gap-2">
               <View className="flex-1">
-                <AppButton icon="open-outline" onPress={() => void Linking.openURL(explorerUrl(subject.clusterKind, `tx/${b.signature}`, subject.rpcUrl))} size="sm" variant="secondary">
+                <AppButton
+                  icon="open-outline"
+                  onPress={() =>
+                    void Linking.openURL(explorerUrl(subject.clusterKind, `tx/${b.signature}`, subject.rpcUrl))
+                  }
+                  size="sm"
+                  variant="secondary"
+                >
                   Explorer
                 </AppButton>
               </View>
               {subject.clusterKind !== 'localnet' ? (
                 <View className="flex-1">
-                  <AppButton icon="open-outline" onPress={() => void Linking.openURL(solscanUrl(subject.clusterKind, `tx/${b.signature}`))} size="sm" variant="secondary">
+                  <AppButton
+                    icon="open-outline"
+                    onPress={() => void Linking.openURL(solscanUrl(subject.clusterKind, `tx/${b.signature}`))}
+                    size="sm"
+                    variant="secondary"
+                  >
                     Solscan
                   </AppButton>
                 </View>
@@ -394,7 +555,9 @@ function SweepResultView({ result, subject, solPrice, onDone }: { result: SweepR
           ) : null}
         </Card>
       ))}
-      <AppButton icon="arrow-back" onPress={onDone} testID="sweep-done">Back to wallet</AppButton>
+      <AppButton icon="arrow-back" onPress={onDone} testID="sweep-done">
+        Back to wallet
+      </AppButton>
     </ScrollView>
   )
 }

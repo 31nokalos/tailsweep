@@ -31,7 +31,10 @@ describe('parseTokenAccount', () => {
         owner: 'Owner',
         state: 'initialized',
         tokenAmount: { amount: '0', decimals: 9, uiAmount: 0, uiAmountString: '0' },
-        extensions: [{ extension: 'immutableOwner' }, { extension: 'transferFeeAmount', state: { withheldAmount: 42 } }],
+        extensions: [
+          { extension: 'immutableOwner' },
+          { extension: 'transferFeeAmount', state: { withheldAmount: 42 } },
+        ],
       }),
       TOKEN_2022_PROGRAM,
     )!
@@ -54,7 +57,9 @@ describe('parseTokenAccount', () => {
     expect(a.closeAuthority).toBe('Someone')
   })
   it('ignores non-account data', () => {
-    expect(parseTokenAccount({ pubkey: 'x', account: { data: { parsed: { type: 'mint', info: {} } } } }, TOKEN_PROGRAM)).toBeNull()
+    expect(
+      parseTokenAccount({ pubkey: 'x', account: { data: { parsed: { type: 'mint', info: {} } } } }, TOKEN_PROGRAM),
+    ).toBeNull()
     expect(parseTokenAccount({}, TOKEN_PROGRAM)).toBeNull()
   })
 })

@@ -22,6 +22,14 @@ export function formatUsd(value: number | null | undefined, opts: { compact?: bo
   return `${sign}$${formatTinyDecimal(v)}`
 }
 
+/** Position / portfolio values: cents between $0.01 and $1 ($0.92); otherwise like formatUsd. */
+export function formatValue(value: number | null | undefined, opts: { compact?: boolean } = {}): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  const v = Math.abs(value)
+  if (v >= 0.01 && v < 1) return `${value < 0 ? '-' : ''}$${v.toFixed(2)}`
+  return formatUsd(value, opts)
+}
+
 /** 0.0000017620 → "0.0₅1762" */
 export function formatTinyDecimal(v: number, significant = 4): string {
   if (v >= 0.01 || v <= 0) return v.toPrecision(significant)

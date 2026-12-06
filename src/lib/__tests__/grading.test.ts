@@ -1,4 +1,14 @@
-import { explainGrade, gradeAccount, isRecommendedForSweep, healthScore, PRESELECT_GRADES, summarize, sweepBlocker, THRESHOLDS, tokenChange24hPct } from '../grading'
+import {
+  explainGrade,
+  gradeAccount,
+  isRecommendedForSweep,
+  healthScore,
+  PRESELECT_GRADES,
+  summarize,
+  sweepBlocker,
+  THRESHOLDS,
+  tokenChange24hPct,
+} from '../grading'
 import type { MarketInfo, TokenAccountInfo } from '../types'
 
 const market = (over: Partial<MarketInfo> = {}): MarketInfo => ({
@@ -76,7 +86,12 @@ describe('healthScore / summarize', () => {
     expect(healthScore(rows)).toBe(75)
   })
   it('ignores unchecked rows', () => {
-    expect(healthScore([{ grade: 'healthy', valueUsd: 1 }, { grade: 'unchecked', valueUsd: null }])).toBe(100)
+    expect(
+      healthScore([
+        { grade: 'healthy', valueUsd: 1 },
+        { grade: 'unchecked', valueUsd: null },
+      ]),
+    ).toBe(100)
   })
   it('summarize buckets counts and values', () => {
     const s = summarize([
@@ -125,7 +140,19 @@ describe('sweepBlocker', () => {
 })
 
 describe('tokenChange24hPct', () => {
-  const pool = { address: 'P', name: 'X/SOL', dexId: null, reserveUsd: 1, volume24hUsd: 1, priceChange24hPct: 25, baseMint: 'M', quoteMint: 'SOL', baseTokenPriceUsd: 1, quoteTokenPriceUsd: 1, createdAt: null }
+  const pool = {
+    address: 'P',
+    name: 'X/SOL',
+    dexId: null,
+    reserveUsd: 1,
+    volume24hUsd: 1,
+    priceChange24hPct: 25,
+    baseMint: 'M',
+    quoteMint: 'SOL',
+    baseTokenPriceUsd: 1,
+    quoteTokenPriceUsd: 1,
+    createdAt: null,
+  }
   it('uses pool change when token is base', () => expect(tokenChange24hPct(market({ topPool: pool }))).toBe(25))
   it('inverts pool change when token is quote', () =>
     expect(tokenChange24hPct(market({ topPool: { ...pool, baseMint: 'X', quoteMint: 'M' } }))).toBeCloseTo(-20))
@@ -134,7 +161,9 @@ describe('tokenChange24hPct', () => {
 
 describe('explainGrade', () => {
   it('explains thin with the failing thresholds', () => {
-    expect(explainGrade('thin', market({ volume24hUsd: 500, reserveUsd: 1e6 }), 10)).toMatch(/24h volume \$500\.00 < \$10k/)
+    expect(explainGrade('thin', market({ volume24hUsd: 500, reserveUsd: 1e6 }), 10)).toMatch(
+      /24h volume \$500\.00 < \$10k/,
+    )
   })
   it('explains dead for unknown tokens', () => expect(explainGrade('dead', null, null)).toMatch(/no on-chain market/))
 })

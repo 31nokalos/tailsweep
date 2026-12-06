@@ -19,7 +19,10 @@ export function describeInstructionError(err: unknown): { instructionIndex: numb
       const code = Number((detail as { Custom: number | bigint }).Custom)
       message = TOKEN_ERRORS[code] ?? `Token program error ${code}`
     } else {
-      message = typeof detail === 'string' ? detail.replace(/([a-z])([A-Z])/g, '$1 $2') : JSON.stringify(detail, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
+      message =
+        typeof detail === 'string'
+          ? detail.replace(/([a-z])([A-Z])/g, '$1 $2')
+          : JSON.stringify(detail, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
     }
     return { instructionIndex: Number(index), message }
   }
@@ -28,7 +31,10 @@ export function describeInstructionError(err: unknown): { instructionIndex: numb
 }
 
 /** Index of the target (token account) an instruction belongs to, given per-target instruction counts. */
-export function targetIndexForInstruction(instructionCounts: readonly number[], instructionIndex: number): number | null {
+export function targetIndexForInstruction(
+  instructionCounts: readonly number[],
+  instructionIndex: number,
+): number | null {
   let acc = 0
   for (let i = 0; i < instructionCounts.length; i++) {
     acc += instructionCounts[i]

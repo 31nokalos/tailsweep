@@ -13,7 +13,11 @@ export default function SweepRoute() {
   if (!subject) {
     return (
       <View className="flex-1 gap-4 bg-base p-4">
-        <Banner message="Sweeping needs your wallet's signature via Mobile Wallet Adapter." title="Connect a wallet first" tone="info" />
+        <Banner
+          message="Sweeping needs your wallet's signature via Mobile Wallet Adapter."
+          title="Connect a wallet first"
+          tone="info"
+        />
         <AppButton icon="wallet" loading={connecting} onPress={() => void connect()}>
           Connect wallet
         </AppButton>

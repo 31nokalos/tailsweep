@@ -156,8 +156,10 @@ export function explainGrade(grade: Grade, market: MarketInfo | null | undefined
       return `Your position is worth ${usd(valueUsd ?? 0)} – below the ${usd(THRESHOLDS.dustUsd)} dust line.`
     case 'thin': {
       const reasons: string[] = []
-      if ((market?.volume24hUsd ?? 0) < THRESHOLDS.healthyVolume24hUsd) reasons.push(`24h volume ${usd(market?.volume24hUsd ?? 0)} < $10k`)
-      if ((market?.reserveUsd ?? 0) < THRESHOLDS.healthyReserveUsd) reasons.push(`liquidity ${usd(market?.reserveUsd ?? 0)} < $50k`)
+      if ((market?.volume24hUsd ?? 0) < THRESHOLDS.healthyVolume24hUsd)
+        reasons.push(`24h volume ${usd(market?.volume24hUsd ?? 0)} < $10k`)
+      if ((market?.reserveUsd ?? 0) < THRESHOLDS.healthyReserveUsd)
+        reasons.push(`liquidity ${usd(market?.reserveUsd ?? 0)} < $50k`)
       return `Priced, but thin: ${reasons.join(' and ')}.`
     }
     case 'healthy':

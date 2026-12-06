@@ -90,7 +90,8 @@ export function describeError(error: unknown): string {
   if (error instanceof ApiError) return error.message
   if (error instanceof Error) {
     if (/429|Too Many Requests/i.test(error.message)) return 'RPC rate limit reached. Pull to refresh in a moment.'
-    if (/Network request failed|fetch failed/i.test(error.message)) return 'Network error – could not reach the Solana RPC.'
+    if (/Network request failed|fetch failed/i.test(error.message))
+      return 'Network error – could not reach the Solana RPC.'
     return error.message
   }
   return 'Something went wrong'

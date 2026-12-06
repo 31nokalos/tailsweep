@@ -42,7 +42,11 @@ async function fetchTokenAccounts(rpcUrl: string, owner: string): Promise<TokenA
   const results = await Promise.all(
     TOKEN_PROGRAMS.map((programId) =>
       rpc
-        .getTokenAccountsByOwner(address(owner), { programId: address(programId) }, { commitment: 'confirmed', encoding: 'jsonParsed' })
+        .getTokenAccountsByOwner(
+          address(owner),
+          { programId: address(programId) },
+          { commitment: 'confirmed', encoding: 'jsonParsed' },
+        )
         .send()
         .then((r) => parseTokenAccounts(r.value as unknown as Record<string, unknown>[], programId)),
     ),
@@ -72,7 +76,8 @@ export function usePortfolio(subject: Subject) {
   })
   const solBalanceQ = useQuery({
     queryKey: ['sol-balance', subject.rpcUrl, subject.owner],
-    queryFn: async () => (await getRpc(subject.rpcUrl).getBalance(address(subject.owner), { commitment: 'confirmed' }).send()).value,
+    queryFn: async () =>
+      (await getRpc(subject.rpcUrl).getBalance(address(subject.owner), { commitment: 'confirmed' }).send()).value,
     staleTime: 20_000,
   })
   const solPriceQ = useSolPrice()
@@ -140,7 +145,12 @@ export function usePortfolio(subject: Subject) {
   }, [rows])
 
   const refetch = useCallback(async () => {
-    await Promise.all([accountsQ.refetch(), solBalanceQ.refetch(), solPriceQ.refetch(), ...marketQs.map((q) => q.refetch())])
+    await Promise.all([
+      accountsQ.refetch(),
+      solBalanceQ.refetch(),
+      solPriceQ.refetch(),
+      ...marketQs.map((q) => q.refetch()),
+    ])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountsQ.refetch, solBalanceQ.refetch, solPriceQ.refetch, marketKey])
 

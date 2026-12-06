@@ -23,7 +23,10 @@ import { getBurnInstruction, getCloseAccountInstruction } from '@solana-program/
 
 import type { TokenAccountInfo } from './types'
 
-export type SweepTarget = Pick<TokenAccountInfo, 'pubkey' | 'mint' | 'programAddress' | 'amountRaw' | 'isNative' | 'lamports'>
+export type SweepTarget = Pick<
+  TokenAccountInfo,
+  'pubkey' | 'mint' | 'programAddress' | 'amountRaw' | 'isNative' | 'lamports'
+>
 
 /** 8 accounts × (burn + close) ≈ 1,000 bytes – comfortably inside the 1,232-byte packet limit. */
 export const MAX_ACCOUNTS_PER_TX = 8
@@ -102,5 +105,11 @@ export function estimateSweep(targets: readonly SweepTarget[], maxPerTx = MAX_AC
   const transactions = targets.length === 0 ? 0 : Math.ceil(targets.length / maxPerTx)
   const reclaimLamports = targets.reduce((s, t) => s + t.lamports, 0n)
   const feeLamports = BigInt(transactions) * BASE_FEE_LAMPORTS
-  return { accounts: targets.length, transactions, reclaimLamports, feeLamports, netLamports: reclaimLamports - feeLamports }
+  return {
+    accounts: targets.length,
+    transactions,
+    reclaimLamports,
+    feeLamports,
+    netLamports: reclaimLamports - feeLamports,
+  }
 }
