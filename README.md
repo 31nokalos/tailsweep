@@ -8,7 +8,7 @@
 CoinGecko on-chain data, tells you how much of each position you could realistically sell, and sweeps the dead
 ones in a single wallet approval, burning them and closing their accounts to get the rent SOL back.
 
-**⬇️ [Download the Android APK](https://github.com/31nokalos/tailsweep/releases/latest)**
+**⬇️ [Download the Android APK](https://github.com/31nokalos/tailsweep/releases/latest)** · **▶️ [Watch the 2-minute demo](https://youtube.com/shorts/1Y8C09pm2vU)**
 
 Built for _Long Tail – Seeker Mobile Apps with CoinGecko Data_. Native Android (Expo / React Native), scaffolded
 from the official Solana Mobile `expo-kit-wallet` template, with Mobile Wallet Adapter for connecting and signing.
