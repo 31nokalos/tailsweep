@@ -1,3 +1,4 @@
+import { getSeekerGenesisTokens } from '@solana-mobile/skr-genesis-token'
 import { address } from '@solana/kit'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
@@ -16,6 +17,7 @@ import {
   sweepBlocker,
   tokenChange24hPct,
 } from '@/lib/grading'
+import { protectionBlocker, type SgtCheck } from '@/lib/never-burn'
 import { parseTokenAccounts, TOKEN_PROGRAMS } from '@/lib/token-accounts'
 import type { MarketInfo, TokenAccountInfo } from '@/lib/types'
 import type { Subject } from './subject'
@@ -81,6 +83,17 @@ export function usePortfolio(subject: Subject) {
     staleTime: 20_000,
   })
   const solPriceQ = useSolPrice()
+  // Seeker Genesis Tokens: one Token-2022 mint per device, detected on-chain and never burned.
+  const sgtQ = useQuery({
+    queryKey: ['sgt-mints', subject.rpcUrl, subject.owner],
+    queryFn: async () =>
+      new Set<string>(
+        (await getSeekerGenesisTokens(getRpc(subject.rpcUrl), address(subject.owner))).map((t) => String(t.mint)),
+      ),
+    staleTime: 10 * 60_000,
+  })
+  const sgtStatus: SgtCheck['status'] = sgtQ.data ? 'ok' : sgtQ.isError ? 'error' : 'pending'
+  const sgtMints = sgtQ.data
 
   // Mints to look up: positions with a balance first (they need grading), then empty ones (for logos/names).
   const { chunks, skipped } = useMemo(() => {
@@ -120,7 +133,9 @@ export function usePortfolio(subject: Subject) {
       const market = markets.get(a.mint) ?? null
       const marketStatus: MarketStatus = skipped.has(a.mint) ? 'error' : (status.get(a.mint) ?? 'pending')
       const grade = gradeAccount({ amountRaw: a.amountRaw, uiAmount: a.uiAmount, market, marketStatus })
-      const blocker = sweepBlocker(a, subject.owner)
+      const blocker =
+        sweepBlocker(a, subject.owner) ??
+        protectionBlocker(a, { mints: sgtMints ?? new Set<string>(), status: sgtStatus })
       const valueUsd = a.amountRaw === 0n ? 0 : positionValueUsd(a.uiAmount, market)
       return {
         ...a,
@@ -142,7 +157,7 @@ export function usePortfolio(subject: Subject) {
     out.sort((x, y) => (y.valueUsd ?? -1) - (x.valueUsd ?? -1) || y.uiAmount - x.uiAmount)
     return { rows: out, marketErrors: errors, marketPending: pending }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountsQ.data, chunks, marketKey, skipped, subject.owner, subject.clusterKind])
+  }, [accountsQ.data, chunks, marketKey, skipped, subject.owner, subject.clusterKind, sgtMints, sgtStatus])
 
   const summary = useMemo(() => summarize(rows), [rows])
   const reclaim = useMemo(() => {
@@ -155,6 +170,7 @@ export function usePortfolio(subject: Subject) {
       accountsQ.refetch(),
       solBalanceQ.refetch(),
       solPriceQ.refetch(),
+      sgtQ.refetch(),
       ...marketQs.map((q) => q.refetch()),
     ])
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,6 +186,8 @@ export function usePortfolio(subject: Subject) {
     marketErrors,
     marketPending,
     skippedLookups: skipped.size,
+    /** This wallet's Seeker Genesis Token mints (protected), once the on-chain lookup succeeded. */
+    sgtMints,
     isMarketLoading: marketPending > 0,
     refetch,
   }

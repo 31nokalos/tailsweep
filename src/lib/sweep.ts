@@ -21,6 +21,7 @@ import {
 } from '@solana/kit'
 import { getBurnInstruction, getCloseAccountInstruction } from '@solana-program/token'
 
+import { ProtectedTokenError, protectedMintLabel } from './never-burn'
 import type { TokenAccountInfo } from './types'
 
 export type SweepTarget = Pick<
@@ -34,7 +35,16 @@ export const TX_SIZE_LIMIT = 1232
 /** Base fee per signature (lamports). */
 export const BASE_FEE_LAMPORTS = 5000n
 
-export function buildSweepInstructions(target: SweepTarget, owner: TransactionSigner): Instruction[] {
+export function buildSweepInstructions(
+  target: SweepTarget,
+  owner: TransactionSigner,
+  protectedMints?: ReadonlySet<string>,
+): Instruction[] {
+  // Last line of defence, independent of the UI: protected tokens with a balance are never touched.
+  if (target.amountRaw > 0n) {
+    const label = protectedMintLabel(target.mint, protectedMints)
+    if (label) throw new ProtectedTokenError(target.mint, label)
+  }
   const programAddress = address(target.programAddress)
   const account = address(target.pubkey)
   const ixs: Instruction[] = []
@@ -70,6 +80,7 @@ export function buildSweepTransactions(
   batches: readonly (readonly SweepTarget[])[],
   ownerAddress: string,
   latestBlockhash: SweepBlockhash,
+  protectedMints?: ReadonlySet<string>,
 ): Transaction[] {
   const owner = createNoopSigner(address(ownerAddress))
   const lifetime = {
@@ -77,7 +88,7 @@ export function buildSweepTransactions(
     lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
   }
   return batches.map((batch) => {
-    const instructions = batch.flatMap((t) => buildSweepInstructions(t, owner))
+    const instructions = batch.flatMap((t) => buildSweepInstructions(t, owner, protectedMints))
     const message = pipe(
       createTransactionMessage({ version: 0 }),
       (m) => setTransactionMessageFeePayerSigner(owner, m),
