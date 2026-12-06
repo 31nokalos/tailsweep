@@ -70,9 +70,10 @@ answers three questions:
 
 ## Try it (judges)
 
-1. **[Download the APK (v1.0.1)](https://github.com/31nokalos/tailsweep/releases/download/v1.0.1/tailsweep-v1.0.1-release.apk)**
+1. **[Download the APK (v1.0.2)](https://github.com/31nokalos/tailsweep/releases/download/v1.0.2/tailsweep-v1.0.2-release.apk)**
    ([all releases](https://github.com/31nokalos/tailsweep/releases)) and install it on an Android device or emulator
-   (API 26+, arm64-v8a or x86_64): `adb install tailsweep-v1.0.1-release.apk`
+   (API 26+, arm64-v8a or x86_64): `adb install tailsweep-v1.0.2-release.apk`. If 1.0.0 or 1.0.1 is installed,
+   **uninstall it first** (`adb uninstall app.tailsweep`): the signing key changed, so Android refuses the update.
 2. Install a Mobile Wallet Adapter wallet. For testing, use **Fake Wallet**
    (`fakewallet-debug.apk` from the [MWA releases](https://github.com/solana-mobile/mobile-wallet-adapter/releases),
    or `npx solana-mobile@latest device install fakewallet`).
@@ -87,6 +88,30 @@ answers three questions:
 
 Devnet test tokens have no CoinGecko market, so they correctly show up as _Dead / unknown_. For real market data, use the
 read-only mode on a mainnet address.
+
+## dApp Store readiness
+
+TailSweep is **ready to submit** to the Solana dApp Store, but **not published** (publishing mints a publisher/App/Release
+NFT on mainnet and needs a funded, KYC'd publisher account). Prepared and verified:
+
+- Release APK signed with a dedicated release key (`CN=TailSweep`, SHA-256
+  `CE:3E:F9:82:D4:21:CC:8F:60:28:94:C7:F9:4B:54:8C:9E:52:70:C3:A0:16:CE:DE:A0:4A:53:AB:78:05:BD:4A`), not the debug key;
+  APK (not AAB) with arm64-v8a, `versionCode 3` / `versionName 1.0.2`.
+- Store listing texts, release notes and review notes ([`publishing/store-listing.yaml`](publishing/store-listing.yaml)),
+  icon 512×512, banner 1200×600, feature graphic 1200×1200 and six 1080×2400 screenshots
+  ([`publishing/media/`](publishing/media)).
+- [Privacy policy](publishing/PRIVACY.md), [terms of use](publishing/TERMS.md), MIT [license](LICENSE).
+
+Checklist and the remaining (paid) steps: [`publishing/README.md`](publishing/README.md).
+
+## What's new in 1.0.2
+
+- **Signed with the dedicated TailSweep release key** instead of the Android debug key (required by the dApp Store).
+  **Uninstall 1.0.0/1.0.1 before installing 1.0.2**: the signing key changed, so Android won't install it as an update.
+- Release signing via an Expo config plugin ([`plugins/with-release-signing.js`](plugins/with-release-signing.js)) so it
+  survives `expo prebuild`; version 1.0.2 (`versionCode 3`).
+- dApp Store publishing kit in [`publishing/`](publishing). No changes to the app's features, sweep/burn logic or wallet
+  code.
 
 ## How CoinGecko API is used
 
@@ -169,9 +194,13 @@ Local end-to-end setup used during development: `solana-test-validator`, the pro
 cleartext HTTP). Junk tokens for testing come from the in-app **Create demo junk tokens** button, which also works on the
 local validator.
 
-Release APK (debug-signed until a release keystore is configured):
+Release APK. The release build is signed with the keystore given in `TAILSWEEP_UPLOAD_STORE_FILE`,
+`TAILSWEEP_UPLOAD_KEY_ALIAS`, `TAILSWEEP_UPLOAD_STORE_PASSWORD` (and optionally `TAILSWEEP_UPLOAD_KEY_PASSWORD`), as
+environment variables or Gradle properties in `~/.gradle/gradle.properties`. Without them it falls back to the debug key
+(fine for local testing, rejected by the dApp Store). Details: [`publishing/README.md`](publishing/README.md).
 
 ```bash
+npx expo prebuild -p android   # applies plugins/with-release-signing.js
 cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
 # → android/app/build/outputs/apk/release/app-release.apk
 ```
