@@ -19,8 +19,9 @@ describe('parseTokensMulti', () => {
     expect(bonk.topPool?.baseMint).toBe(BONK)
   })
   it('tolerates junk', () => {
-    expect(parseTokensMulti(null).size).toBe(0)
-    expect(parseTokensMulti({ data: 'x' }).size).toBe(0)
+    // Malformed bodies are errors (→ Unchecked), never "nothing listed" (→ Dead).
+    expect(() => parseTokensMulti(null)).toThrow()
+    expect(() => parseTokensMulti({ data: 'x' })).toThrow()
     expect(
       parseTokensMulti({ data: [{ attributes: { address: 'A', price_usd: null, image_url: 'missing.png' } }] }).get(
         'A',

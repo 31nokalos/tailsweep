@@ -50,11 +50,16 @@ export function parsePool(item: Json): PoolInfo | null {
   }
 }
 
-/** `/v1/tokens?addresses=…` → Map<mint, MarketInfo>. Mints CoinGecko doesn't know are simply absent. */
+/**
+ * `/v1/tokens?addresses=…` → Map<mint, MarketInfo>. Mints CoinGecko doesn't know are simply absent.
+ * A body without a `data` array is an error (rate limit, proxy error page…), NOT "nothing is listed":
+ * throwing keeps every mint in the chunk Unchecked instead of grading them all Dead.
+ */
 export function parseTokensMulti(body: unknown): Map<string, MarketInfo> {
   const out = new Map<string, MarketInfo>()
   const root = (body ?? {}) as Json
-  const data = Array.isArray(root.data) ? (root.data as Json[]) : []
+  if (!Array.isArray(root.data)) throw new Error('Unexpected market data response from CoinGecko.')
+  const data = root.data as Json[]
   const included = Array.isArray(root.included) ? (root.included as Json[]) : []
   const pools = new Map<string, PoolInfo>()
   for (const inc of included) {
