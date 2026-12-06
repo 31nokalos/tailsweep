@@ -1,0 +1,75 @@
+# TailSweep: Solana dApp Store listing (prepared, NOT published)
+#
+# Since 2026 the dApp Store no longer reads a config.yaml: the listing is entered in the Publisher Portal
+# (https://publish.solanamobile.com → dApp details / Store listing), and the dapp-store CLI (>= 1.0.1) only
+# uploads release APKs for an app that already exists there. This file holds every portal field ready to
+# copy-paste; the field names follow the portal / on-chain metadata (publishing-spec v0.4.0).
+# Values in <<…>> are placeholders that need the publisher's real details. See README.md in this folder.
+
+publisher:
+  name: <<PUBLISHER NAME — individual or organization, as verified by KYC/KYB>>
+  website: https://github.com/31nokalos/tailsweep
+  email: <<CONTACT EMAIL>>
+  support_email: <<SUPPORT EMAIL (shown to users)>>
+  wallet: <<PUBLISHER WALLET ADDRESS — new dedicated mainnet wallet, funded by the publisher>>
+
+app:
+  name: TailSweep # ≤ 25 characters
+  android_package: app.tailsweep # must match the APK exactly; cannot be changed later
+  category: Tools / Finance
+  urls:
+    website: https://github.com/31nokalos/tailsweep
+    privacy_policy_url: https://github.com/31nokalos/tailsweep/blob/main/publishing/PRIVACY.md
+    terms_of_use_url: https://github.com/31nokalos/tailsweep/blob/main/publishing/TERMS.md
+    # Legacy fields (older CLI / portal versions asked for these separately):
+    license_url: https://github.com/31nokalos/tailsweep/blob/main/LICENSE
+    copyright_url: https://github.com/31nokalos/tailsweep/blob/main/publishing/TERMS.md
+  copyright: © 2026 TailSweep contributors (MIT License)
+  media:
+    icon: media/icon-512.png # 512x512, opaque
+    banner: media/banner-1200x600.png # 1200x600
+    feature_graphic: media/feature-1200x1200.png # 1200x1200, optional (editorial placement)
+    screenshots: # 4-8 items, same size and orientation as the first; ≤ 3 MB each
+      - media/screenshots/01-welcome.png # 1080x2400
+      - media/screenshots/02-wallet-health.png
+      - media/screenshots/03-token-detail-exit-check.png
+      - media/screenshots/04-sweep-confirm.png
+      - media/screenshots/05-sweep-success.png
+      - media/screenshots/06-signed-health-report.png
+    video: https://youtube.com/shorts/1Y8C09pm2vU # demo; the portal wants an .mp4 upload (≤ 30 MB) if used
+
+release:
+  version_name: 1.0.2
+  version_code: 3
+  apk: https://github.com/31nokalos/tailsweep/releases/download/v1.0.2/tailsweep-v1.0.2-release.apk
+  # Release signing certificate (CN=TailSweep). Every future update MUST be signed with this same key.
+  signing_cert_sha256: CE:3E:F9:82:D4:21:CC:8F:60:28:94:C7:F9:4B:54:8C:9E:52:70:C3:A0:16:CE:DE:A0:4A:53:AB:78:05:BD:4A
+  locales: [en-US]
+  catalog:
+    en-US:
+      name: TailSweep
+      short_description: Grade your tokens, burn the junk, reclaim rent SOL # ≤ 50 characters
+      long_description: |
+        TailSweep is the long-tail health check for your Solana Mobile wallet.
+
+        Every active wallet collects a long tail: airdrop spam, dead memecoins and dust. Each token account locks about 0.002 SOL of rent, and many positions can't actually be sold. TailSweep turns that flat list into decisions:
+
+        • What is all this? Every token is graded Healthy, Thin, Dust, Dead / unknown or Empty from live CoinGecko on-chain data (price, 24h volume, liquidity, market cap / FDV), rolled up into a 0–100 wallet health score and the total rent you could reclaim in SOL and USD.
+        • Could I actually sell it? Token detail shows a 7-day price chart from the top pool and an exit check: the estimated price impact of selling your whole position.
+        • Clean it up. Pick dead, dust and empty accounts, confirm, and approve once in your wallet via Mobile Wallet Adapter. TailSweep burns the junk and closes the accounts, and the rent SOL comes back to you.
+
+        Safety first: healthy, thin, unpriced, NFT and soulbound tokens are never pre-selected; wrapped SOL, USDC, USDT and Seeker Genesis Tokens are never burned; the network is checked and every transaction is simulated before you sign; burning always needs an explicit "I understand". TailSweep takes no fee and never touches your keys.
+
+        Also: a signed wallet health report (works with 0 SOL), a read-only mode for any mainnet address, .skr domain and Seeker Genesis Token badges, and a devnet demo mode to try a sweep for free.
+
+        Market data provided by CoinGecko. Open source (MIT): https://github.com/31nokalos/tailsweep
+      new_in_version: |
+        1.0.2: signed with the dedicated TailSweep release key (dApp Store ready). No functional changes since 1.0.1. If you installed 1.0.0/1.0.1 from GitHub, uninstall it first: the signing key changed.
+      saga_features: Shows the wallet's .skr domain and a "Seeker verified" badge for wallets holding a Seeker Genesis Token.
+
+# Older portal versions also asked for review notes; keep them handy for the reviewer / support email.
+testing_instructions: |
+  No account needed. 1) Open TailSweep → "Analyze any address" → "Sample wallet": real mainnet data, read-only.
+  2) Connect any MWA wallet (Devnet is the default network) → "Sign health report" works with 0 SOL.
+  3) To try a sweep for free: get devnet SOL at faucet.solana.com for the address in Settings, tap "Create demo junk
+  tokens", then "Review sweep" → "I understand" → "Sign in wallet". Mainnet sweeps burn real tokens: please test on Devnet.
