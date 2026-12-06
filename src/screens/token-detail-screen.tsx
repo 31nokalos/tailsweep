@@ -51,7 +51,9 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
           </>
         ) : (
           <Banner
-            message="It may have been swept or closed. Go back and refresh."
+            actionLabel="Refresh"
+            message="It may have been swept or closed – or it's newer than the loaded list."
+            onAction={() => void p.refetch()}
             title="Token account not found"
             tone="warning"
           />
