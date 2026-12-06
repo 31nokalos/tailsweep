@@ -48,6 +48,17 @@ export function gradeAccount(input: {
 export const PRESELECT_GRADES: ReadonlySet<Grade> = new Set(['dead', 'dust', 'empty'])
 
 /**
+ * A "dead" token (zero 24h volume) can still carry a quoted paper value from a stale pool.
+ * Anything quoted at ≥ $1 is never pre-selected – the user has to look at it and opt in.
+ */
+export const PRESELECT_MAX_PAPER_USD = 1
+
+export function isRecommendedForSweep(grade: Grade, valueUsd: number | null, blocker: string | null): boolean {
+  if (blocker !== null || !PRESELECT_GRADES.has(grade)) return false
+  return (valueUsd ?? 0) < PRESELECT_MAX_PAPER_USD
+}
+
+/**
  * Whether the account can be burned + closed by its owner, and why not otherwise.
  * Pure check on parsed account state (no RPC).
  */

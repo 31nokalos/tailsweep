@@ -96,6 +96,8 @@ function hashColor(seed: string) {
   return palette[h % palette.length]
 }
 
+const LOGO_HEADERS = { 'User-Agent': 'TailSweep/1.0 (Android; +https://www.coingecko.com)' }
+
 export function TokenLogo({ uri, symbol, seed, size = 40 }: { uri?: string | null; symbol?: string | null; seed: string; size?: number }) {
   const [failed, setFailed] = useState(false)
   if (uri && !failed) {
@@ -103,7 +105,8 @@ export function TokenLogo({ uri, symbol, seed, size = 40 }: { uri?: string | nul
       <Image
         accessibilityIgnoresInvertColors
         onError={() => setFailed(true)}
-        source={{ uri }}
+        // assets.geckoterminal.com rejects the default okhttp user agent with 403
+        source={{ headers: LOGO_HEADERS, uri }}
         style={{ backgroundColor: colors.surface2, borderRadius: size / 2, height: size, width: size }}
       />
     )

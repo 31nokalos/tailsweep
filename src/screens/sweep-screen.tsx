@@ -18,9 +18,10 @@ import { estimateSweep, type SweepTarget } from '@/lib/sweep'
 import { AppButton, Banner, Card, CoinGeckoAttribution, GradeChip, SkeletonRow, TokenLogo } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
 
-type Group = 'recommended' | 'unchecked' | 'valuable' | 'blocked'
+type Group = 'recommended' | 'review' | 'unchecked' | 'valuable' | 'blocked'
 const GROUPS: { key: Group; title: string; hint: string }[] = [
   { key: 'recommended', title: 'Recommended', hint: 'Dead, dust and empty accounts – pre-selected' },
+  { key: 'review', title: 'Review first', hint: 'No 24h volume, but still quoted at $1 or more – check the exit before burning' },
   { key: 'unchecked', title: 'Unchecked', hint: 'No market data yet – select only if you know it is junk' },
   { key: 'valuable', title: 'Has real liquidity', hint: 'Healthy or thin tokens – sell them instead of burning' },
   { key: 'blocked', title: "Can't be swept", hint: 'Frozen, foreign close authority, wrapped SOL…' },
@@ -30,6 +31,7 @@ function groupOf(r: PortfolioRow): Group {
   if (r.blocker) return 'blocked'
   if (r.recommended) return 'recommended'
   if (r.grade === 'unchecked') return 'unchecked'
+  if (r.grade === 'dead' || r.grade === 'dust') return 'review'
   return 'valuable'
 }
 
@@ -72,7 +74,7 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
   const estimate = useMemo(() => estimateSweep(chosen), [chosen])
   const forfeited = chosen.reduce((s, r) => s + (r.valueUsd ?? 0), 0)
   const burnCount = chosen.filter((r) => r.amountRaw > 0n).length
-  const risky = chosen.filter((r) => r.grade === 'healthy' || r.grade === 'thin')
+  const risky = chosen.filter((r) => r.grade === 'healthy' || r.grade === 'thin' || (r.valueUsd ?? 0) >= 1)
   const solPrice = p.solPriceQ.data?.usd ?? null
 
   function toggle(r: PortfolioRow) {
@@ -84,12 +86,14 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
       return
     }
     const { symbol } = tokenLabel(r)
-    if (r.grade === 'healthy' || r.grade === 'thin' || r.grade === 'unchecked') {
+    if (!r.recommended) {
       Alert.alert(
         `Burn ${symbol}?`,
         r.grade === 'unchecked'
           ? 'TailSweep could not check this token with CoinGecko. Only burn it if you are sure it is worthless.'
-          : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatUsd(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
+          : r.grade === 'dead'
+            ? `${symbol} had no trades in 24h, but CoinGecko still quotes your position at ${formatUsd(r.valueUsd)}. Check the exit on its detail page before burning.`
+            : `${symbol} has a real market${r.valueUsd ? ` – your position is worth about ${formatUsd(r.valueUsd)}` : ''}. Selling it is usually better than burning it.`,
         [
           { style: 'cancel', text: 'Keep it' },
           {
@@ -271,7 +275,7 @@ export function SweepScreen({ subject, focus }: { subject: Subject; focus?: stri
                 {risky.length > 0 ? (
                   <Banner
                     message={`${risky.map((r) => tokenLabel(r).symbol).join(', ')} still trade${risky.length === 1 ? 's' : ''} with real liquidity.`}
-                    title="You selected tokens with a market"
+                    title="You selected tokens with value"
                     tone="danger"
                   />
                 ) : null}

@@ -44,7 +44,7 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
     )
   }
 
-  const { symbol, name } = tokenLabel(row)
+  const { symbol, name, verified } = tokenLabel(row)
   const market = row.market
   const reserve = topPool?.reserveUsd ?? null
   const position = row.valueUsd ?? 0
@@ -76,6 +76,11 @@ export function TokenDetailScreen({ subject, accountPubkey }: { subject: Subject
           <View className="flex-1 gap-1">
             <Text className="text-fg" numberOfLines={1} style={{ fontSize: 24, fontWeight: '800' }}>{symbol}</Text>
             <Text className="text-dim" numberOfLines={1} style={{ fontSize: 14 }}>{name}</Text>
+            {!verified ? (
+              <Text className="text-faint" style={{ fontSize: 11 }}>
+                Unverified name · not listed as a coin on CoinGecko
+              </Text>
+            ) : null}
           </View>
           <View className="items-end gap-1.5">
             <GradeChip grade={row.grade} />

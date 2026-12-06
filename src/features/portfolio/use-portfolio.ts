@@ -11,7 +11,7 @@ import {
   gradeAccount,
   type MarketStatus,
   positionValueUsd,
-  PRESELECT_GRADES,
+  isRecommendedForSweep,
   summarize,
   sweepBlocker,
   tokenChange24hPct,
@@ -33,7 +33,7 @@ export interface PortfolioRow extends TokenAccountInfo {
   grade: Grade
   /** Why this account can't be swept (null = sweepable). */
   blocker: string | null
-  /** Dead/dust/empty and sweepable → pre-selected on the sweep screen. */
+  /** Dead/dust/empty, sweepable and quoted below $1 → pre-selected on the sweep screen. */
   recommended: boolean
 }
 
@@ -116,15 +116,16 @@ export function usePortfolio(subject: Subject) {
       const marketStatus: MarketStatus = skipped.has(a.mint) ? 'error' : (status.get(a.mint) ?? 'pending')
       const grade = gradeAccount({ amountRaw: a.amountRaw, uiAmount: a.uiAmount, market, marketStatus })
       const blocker = sweepBlocker(a, subject.owner)
+      const valueUsd = a.amountRaw === 0n ? 0 : positionValueUsd(a.uiAmount, market)
       return {
         ...a,
         market,
         marketStatus,
-        valueUsd: a.amountRaw === 0n ? 0 : positionValueUsd(a.uiAmount, market),
+        valueUsd,
         change24hPct: tokenChange24hPct(market),
         grade,
         blocker,
-        recommended: PRESELECT_GRADES.has(grade) && blocker === null,
+        recommended: isRecommendedForSweep(grade, valueUsd, blocker),
       }
     })
     out.sort((x, y) => (y.valueUsd ?? -1) - (x.valueUsd ?? -1) || y.uiAmount - x.uiAmount)

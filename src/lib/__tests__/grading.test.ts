@@ -1,4 +1,4 @@
-import { explainGrade, gradeAccount, healthScore, PRESELECT_GRADES, summarize, sweepBlocker, THRESHOLDS, tokenChange24hPct } from '../grading'
+import { explainGrade, gradeAccount, isRecommendedForSweep, healthScore, PRESELECT_GRADES, summarize, sweepBlocker, THRESHOLDS, tokenChange24hPct } from '../grading'
 import type { MarketInfo, TokenAccountInfo } from '../types'
 
 const market = (over: Partial<MarketInfo> = {}): MarketInfo => ({
@@ -137,4 +137,22 @@ describe('explainGrade', () => {
     expect(explainGrade('thin', market({ volume24hUsd: 500, reserveUsd: 1e6 }), 10)).toMatch(/24h volume \$500\.00 < \$10k/)
   })
   it('explains dead for unknown tokens', () => expect(explainGrade('dead', null, null)).toMatch(/no on-chain market/))
+})
+
+describe('isRecommendedForSweep', () => {
+  it('pre-selects dead, dust and empty when sweepable', () => {
+    expect(isRecommendedForSweep('dead', null, null)).toBe(true)
+    expect(isRecommendedForSweep('dust', 0.3, null)).toBe(true)
+    expect(isRecommendedForSweep('empty', 0, null)).toBe(true)
+  })
+  it('never pre-selects healthy, thin, unchecked or blocked accounts', () => {
+    expect(isRecommendedForSweep('healthy', 0.1, null)).toBe(false)
+    expect(isRecommendedForSweep('thin', 0.1, null)).toBe(false)
+    expect(isRecommendedForSweep('unchecked', null, null)).toBe(false)
+    expect(isRecommendedForSweep('dead', null, 'Account is frozen')).toBe(false)
+  })
+  it('does not pre-select dead tokens that still show a paper value ≥ $1', () => {
+    expect(isRecommendedForSweep('dead', 11_981.65, null)).toBe(false)
+    expect(isRecommendedForSweep('dead', 0.99, null)).toBe(true)
+  })
 })

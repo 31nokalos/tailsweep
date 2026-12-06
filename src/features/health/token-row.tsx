@@ -3,18 +3,21 @@ import { Pressable, Text, View } from 'react-native'
 
 import type { PortfolioRow } from '@/features/portfolio/use-portfolio'
 import { formatAmount, formatUsd, shortAddress } from '@/lib/format'
+import { displayTokenName } from '@/lib/token-names'
 import { ChangeText, GradeChip, TokenLogo } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
 
 export function tokenLabel(row: Pick<PortfolioRow, 'market' | 'mint'>) {
-  return {
-    symbol: row.market?.symbol ?? shortAddress(row.mint, 4),
-    name: row.market?.name ?? 'Unknown token',
-  }
+  return displayTokenName({
+    coingeckoCoinId: row.market?.coingeckoCoinId,
+    fallbackSymbol: shortAddress(row.mint, 4),
+    name: row.market?.name,
+    symbol: row.market?.symbol,
+  })
 }
 
 export const TokenRow = memo(function TokenRow({ row, onPress }: { row: PortfolioRow; onPress: (row: PortfolioRow) => void }) {
-  const { symbol, name } = tokenLabel(row)
+  const { symbol, name, verified } = tokenLabel(row)
   return (
     <Pressable
       accessibilityLabel={`${symbol}, ${row.grade}`}
@@ -31,6 +34,9 @@ export const TokenRow = memo(function TokenRow({ row, onPress }: { row: Portfoli
           </Text>
           {row.program === 'token-2022' ? (
             <Text className="text-faint" style={{ fontSize: 10, fontWeight: '700' }}>2022</Text>
+          ) : null}
+          {!verified && row.market ? (
+            <Text className="text-faint" style={{ fontSize: 10, fontStyle: 'italic' }}>unverified</Text>
           ) : null}
         </View>
         <Text className="text-dim" numberOfLines={1} style={{ fontSize: 12 }}>
