@@ -41,3 +41,8 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Cloudflare Worker (proxy)
+proxy/node_modules/
+proxy/.wrangler/
+proxy/.dev.vars

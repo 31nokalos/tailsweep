@@ -1,63 +1,184 @@
-# app
+<p align="center">
+  <img src="assets/images/logo-512.png" width="96" alt="TailSweep logo" />
+</p>
 
-This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
-[@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
-mobile wallet, read account state, and run example wallet actions.
+# TailSweep
 
-## Technologies
+**The long-tail health check for your Solana Mobile wallet.** TailSweep grades every token you hold with
+CoinGecko on-chain data, tells you how much of each position you could realistically sell, and sweeps the dead
+ones in a single wallet approval, burning them and closing their accounts to get the rent SOL back.
 
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
-- [Expo](https://expo.dev)
-- [HeroUI Native](https://heroui.com/docs/native)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
+Built for _Long Tail – Seeker Mobile Apps with CoinGecko Data_. Native Android (Expo / React Native), scaffolded
+from the official Solana Mobile `expo-kit-wallet` template, with Mobile Wallet Adapter for connecting and signing.
 
-## Included wallet flows
+## Why
 
-- Connect and disconnect a mobile wallet.
-- Read the connected account balance and recent activity for the selected cluster.
-- Show the connected wallet's primary `.skr` domain and a "Seeker verified" badge when it holds a Seeker Genesis Token.
-- Sign a message with the connected account.
-- Sign a memo transaction.
-- Sign a Solana Sign-In payload.
-- Sign and submit a memo transaction after checking the connected account can pay the transaction fee.
+Every active Solana wallet collects a long tail: airdrop spam, dead memecoins and dust. Each token account locks
+about **0.00204 SOL** of rent, and many positions can't actually be sold. Wallets show them as a flat list. TailSweep
+answers three questions:
 
-## Get started
+1. **What is all this?** Every token gets a grade from live CoinGecko market data.
+2. **Can I even sell it?** An exit check estimates the price impact of selling the whole position into its top pool.
+3. **How do I get rid of it?** Burn the dead tokens and close their accounts with one wallet approval. The rent comes back to you.
 
-1. Install dependencies.
+## Screenshots
 
-   ```bash
-   npm install
-   ```
+| Wallet health (read-only, mainnet)                                | Token detail: chart and exit check                             | Sweep confirmation                                              | Sweep result                                                    | Signed health report (0 SOL)                                           |
+| ----------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| <img src="docs/screenshots/02-readonly-health.png" width="180" /> | <img src="docs/screenshots/14-token-detail.png" width="180" /> | <img src="docs/screenshots/06-sweep-confirm.png" width="180" /> | <img src="docs/screenshots/08-sweep-success.png" width="180" /> | <img src="docs/screenshots/12-signed-health-report.png" width="180" /> |
 
-2. Build and run the Android development client.
+## Features
 
-   ```bash
-   npm run android
-   ```
+- **Welcome / Connect.** Connect with Mobile Wallet Adapter (Devnet by default), or **analyze any address**
+  read-only on mainnet, with a one-tap sample wallet.
+- **Wallet health.** Token value in USD, a 0–100 health score, a grade breakdown, and **reclaimable rent in SOL and USD**
+  (SOL price from CoinGecko). Tokens are grouped as:
+  - **Healthy**: priced, 24h volume ≥ $10k **and** liquidity ≥ $50k
+  - **Thin**: priced, but below either threshold
+  - **Dust**: position worth < $0.50
+  - **Dead / unknown**: no CoinGecko market, or zero 24h volume
+  - **Empty**: zero balance, so closing the account only returns rent
+  - **Unchecked**: market data couldn't be loaded (rate limit, network); _never_ auto-selected
+- **Token detail.** Price, market cap / FDV, 24h volume, liquidity, top pools (DEX, pair, reserve, volume), a 7-day price
+  chart from the top pool's 4h OHLCV candles, and an **exit check** with a traffic light:
+  impact ≈ _v / (R/2 + v)_ (constant product; _v_ = position, _R_ = top-pool reserve), plus "sellable at ≤ 1% impact".
+- **Sweep.** Pre-selects only dead, dust and empty accounts (never healthy, thin or unchecked tokens, and never a "dead"
+  token still quoted at ≥ $1). Every transaction is simulated first. Then a strong confirmation ("Burning is permanent",
+  value forfeited, rent returned). All batches are signed in **one** MWA request, and the results come with
+  Solana Explorer and Solscan links (with the cluster parameter). Handles SPL Token **and Token-2022**, wrapped SOL
+  (close only, never burned), frozen accounts, foreign close authorities and withheld transfer fees.
+- **Signed health report.** Sign a human-readable snapshot (wallet, time, score, grade counts, reclaimable rent,
+  "Market data by CoinGecko") with `signMessages`. It's verified on-device and can be shared or copied. It proves wallet
+  ownership, **costs nothing and works with 0 SOL**.
+- **Demo junk creator (devnet).** One tap mints 5 worthless test tokens and creates 3 empty accounts in your wallet, with one
+  approval, so a sweep can be tried on a fresh test wallet.
+- **Untrusted metadata handling.** Names of tokens that CoinGecko doesn't list as a coin are marked _unverified_,
+  truncated, stripped of zero-width and RTL-override characters, and lightly profanity-masked.
+- **Seeker touches.** Shows the wallet's `.skr` domain and a "Seeker verified" badge (Seeker Genesis Token).
+- Dark UI, skeleton loaders, pull-to-refresh, empty and error states, 429 retry with backoff, and CoinGecko attribution on
+  every screen that shows its data.
 
-This template depends on native modules and `expo-dev-client`, so use a development build instead of Expo Go.
+## Try it (judges)
 
-You can start developing by editing the files inside the `src` directory. Expo Router routes live in `src/app`, and
-feature code lives in `src/features`.
+1. Install the APK from the GitHub release on an Android device or emulator (API 26+, arm64-v8a or x86_64):
+   `adb install tailsweep-release.apk`
+2. Install a Mobile Wallet Adapter wallet. For testing, use **Fake Wallet**
+   (`fakewallet-debug.apk` from the [MWA releases](https://github.com/solana-mobile/mobile-wallet-adapter/releases),
+   or `npx solana-mobile@latest device install fakewallet`).
+3. Open TailSweep and tap **Analyze any address → Sample wallet** to see real CoinGecko data on mainnet (grades,
+   logos, prices, token detail with chart and exit check). No wallet needed.
+4. Go back and tap **Connect wallet**, then approve in Fake Wallet. The network is **Devnet** by default.
+5. **With 0 SOL:** tap **Sign health report** and approve. The signed, verified report appears and can be shared or copied.
+6. **To try a sweep:** get free devnet SOL for the address shown in Settings at
+   [faucet.solana.com](https://faucet.solana.com) (≈ 0.03 SOL is enough), pull to refresh, tap **Create demo junk
+   tokens** and approve. Then tap **Review sweep → Sweep 8 accounts → I understand → Sign in wallet** and approve.
+   The accounts disappear and your SOL balance goes up by the reclaimed rent.
 
-## Wallet and network notes
+Devnet test tokens have no CoinGecko market, so they correctly show up as _Dead / unknown_. For real market data, use the
+read-only mode on a mainnet address.
 
-- Devnet and Testnet have default RPC URLs. Localhost and Mainnet are disabled until you add an RPC URL in
-  Settings > Cluster.
-- The `.skr` domain and Seeker Genesis Token lookups always read from mainnet through the public
-  `https://api.mainnet-beta.solana.com` RPC, whichever cluster is selected.
-- The app asks the selected mobile wallet to approve connection, message signing, sign-in, transaction signing, and
-  transaction submission requests.
-- The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
-  balance for the estimated fee before submitting.
+## How CoinGecko API is used
 
-## Learn more
+All CoinGecko calls go through a tiny Cloudflare Worker proxy ([`proxy/`](proxy/src/index.ts)), so **no API key ships
+in the APK**. The key lives only in the Worker (`CG_PRO_KEY` or `CG_DEMO_KEY` secret). The proxy validates input, caches
+responses at the edge (60–300 s) and passes 404 and 429 through so the app can react.
 
-To learn more about developing your project with Expo, look at the following resources:
+| Proxy endpoint                                                         | CoinGecko API                                                                                               | Used in the app for                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/tokens?addresses=<≤30 mints>`                                 | On-chain **Tokens Data by Addresses** `/onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` | Wallet health: name, symbol, logo, **price, FDV, market cap, 24h volume, total reserve**, top pool (24h change). Batched in chunks of 30 and cached with React Query. Drives grading, health score, values, "value forfeited" and the exit check. |
+| `GET /v1/pools/:mint`                                                  | On-chain **Top Pools by Token Address** `/onchain/networks/solana/tokens/{mint}/pools`                      | Token detail: top pools list (DEX, pair, reserve, volume) and the reserve for the exit check.                                                                                                                                                     |
+| `GET /v1/ohlcv/:pool?timeframe=hour&aggregate=4&limit=42&token=<mint>` | On-chain **Pool OHLCV** `/onchain/networks/solana/pools/{pool}/ohlcv/hour`                                  | Token detail: 7-day price chart (4h candles, priced in the token itself even when it's the pool's quote token).                                                                                                                                   |
+| `GET /v1/sol`                                                          | **Simple Price** `/simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true`                      | Reclaimable rent and sweep results in USD.                                                                                                                                                                                                        |
+| `GET /v1/trending`                                                     | On-chain **Trending Pools**                                                                                 | Available in the proxy; not shown in the app UI.                                                                                                                                                                                                  |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
-- [Solana Kit documentation](https://www.solanakit.com/): Learn how to use the JavaScript SDK for Solana.
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Wallet UI documentation](https://wallet-ui.dev/): Learn how to build wallet-enabled Solana apps on web and mobile.
+The app limits concurrency (3 requests at a time), retries 429s with backoff (honouring `Retry-After`) and caps lookups
+at 360 mints per wallet. Tokens it couldn't check are marked _Unchecked_ and never auto-selected. "Market data by
+CoinGecko" links to coingecko.com on every screen that shows the data (wallet health, token detail, sweep, settings,
+welcome).
+
+Code: [`src/data/api.ts`](src/data/api.ts) (client), [`src/lib/coingecko.ts`](src/lib/coingecko.ts) (parsers),
+[`src/features/portfolio/`](src/features/portfolio) (queries), [`src/lib/grading.ts`](src/lib/grading.ts),
+[`src/lib/price-impact.ts`](src/lib/price-impact.ts).
+
+## How Solana Mobile is used
+
+- **Mobile Wallet Adapter** via `@wallet-ui/react-native-kit` (template stack, `@solana/kit`):
+  - `connect` (MWA `authorize`) with app identity _TailSweep_ on the selected cluster (Devnet default, Mainnet, and a
+    dev-only Localnet in debug builds); `disconnect` deauthorizes.
+  - **`signTransactions`** signs _all_ sweep batches in one wallet round-trip. TailSweep then sends them through its own
+    RPC and confirms them against the blockhash's `lastValidBlockHeight`, so the same code works on devnet, mainnet and a
+    local validator ([`src/features/sweep/execute-sweep.ts`](src/features/sweep/execute-sweep.ts)).
+  - **`signMessages`** signs the wallet health report. The Ed25519 signature is verified on-device with
+    `@solana/kit` `verifySignature` ([`src/features/report/`](src/features/report)).
+  - The demo-junk creator sends partially-signed transactions (fresh mint keypairs sign locally); the wallet adds the fee
+    payer signature.
+- **Token program instructions** ([`src/lib/sweep.ts`](src/lib/sweep.ts), built with `@solana-program/token`):
+  for each selected account, `Burn` (full balance, skipped for empty and wrapped-SOL accounts) and then `CloseAccount`
+  (destination = owner), using the account's own program id (`Tokenkeg…` or `Tokenz…` Token-2022). Batches hold at most
+  8 accounts (~1,000 bytes, below the 1,232-byte limit) and are pre-flighted with `simulateTransaction`. Errors are
+  mapped back to the offending token.
+- Token accounts are read with `getTokenAccountsByOwner` (jsonParsed) for both token programs.
+- Seeker: `.skr` primary domain (`@solana-mobile/skr-domain`) and Seeker Genesis Token check
+  (`@solana-mobile/skr-genesis-token`) on the connected wallet.
+
+## Architecture
+
+```
+┌──────────── Android app (Expo SDK 58 / RN 0.88, expo-router) ─────────────┐
+│ screens: welcome · wallet health · token detail · sweep · settings         │
+│ React Query ── src/data/api.ts ──────────────► TailSweep proxy (Worker)    │
+│      │                                          └─► CoinGecko API (key)    │
+│      └──── @solana/kit RPC (getTokenAccountsByOwner, simulate, send) ─────►│ Solana RPC
+│ @wallet-ui/react-native-kit ── Mobile Wallet Adapter ──► wallet app       │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+- `src/lib/`: pure, unit-tested logic: grading and health score, price impact, CoinGecko parsers, token-account
+  parsing, sweep transaction builder, error mapping, report text, demo-junk builder, formatting.
+- `src/features/`: data hooks and feature UI (portfolio, sweep, report, demo, wallet, cluster).
+- `src/screens/`, `src/app/`: screens and routes. `src/ui/`: design system (cards, chips, skeletons, charts in
+  `react-native-svg`).
+- `proxy/`: Cloudflare Worker, deployed separately (`npx wrangler deploy`). Set the key with
+  `npx wrangler secret put CG_DEMO_KEY` (or `CG_PRO_KEY`).
+
+## Development
+
+```bash
+npm install
+cp .env.example .env            # optional: EXPO_PUBLIC_API_BASE (defaults to the hosted proxy)
+npx expo prebuild -p android
+npm run android                 # dev client; or: npx expo start --dev-client
+npm test                        # jest (grading, price impact, parsers, tx building, report, …)
+npm run typecheck && npm run lint:check
+```
+
+Local end-to-end setup used during development: `solana-test-validator`, the proxy via `npx wrangler dev --port 8790`, and
+`adb reverse tcp:8899 tcp:8899`, `adb reverse tcp:8900 tcp:8900` and `adb reverse tcp:8790 tcp:8790`, with
+`EXPO_PUBLIC_API_BASE=http://localhost:8790` in `.env.development.local` (debug builds only; release builds block
+cleartext HTTP). Junk tokens for testing come from the in-app **Create demo junk tokens** button, which also works on the
+local validator.
+
+Release APK (debug-signed until a release keystore is configured):
+
+```bash
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+## Environment
+
+`.env.example`:
+
+```
+EXPO_PUBLIC_API_BASE=https://tailsweep-api.zuhause-server.workers.dev
+```
+
+Only the proxy URL is configured in the app. The CoinGecko key is a Worker secret. The API base can also be overridden
+at runtime in Settings → Market data.
+
+## License
+
+MIT © TailSweep contributors. See [LICENSE](LICENSE). Scaffolded from the Solana Mobile `expo-kit-wallet` template
+(Apache-2.0); see [third_party/](third_party/).
+
+Market data provided by [CoinGecko](https://www.coingecko.com).
