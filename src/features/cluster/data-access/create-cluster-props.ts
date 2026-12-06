@@ -1,11 +1,8 @@
-import { createMMKV } from 'react-native-mmkv'
 import { createClusterStore, type ClusterStore } from '@/features/cluster/data-access/cluster-store'
 import { createMmkvCache } from '@/features/cluster/data-access/mmkv-cache'
+import { storage } from '@/data/storage'
 
 export const APP_CLUSTER_STORAGE_KEY = 'wallet-ui:cluster'
-export const APP_STORAGE_ID = 'app'
-
-const storage = createMMKV({ id: APP_STORAGE_ID })
 
 export interface ClusterProviderConfig {
   store: ClusterStore

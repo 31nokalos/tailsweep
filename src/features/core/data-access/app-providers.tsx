@@ -1,17 +1,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { AppIdentity } from '@wallet-ui/react-native-kit'
 import { MobileWalletProvider } from '@wallet-ui/react-native-kit'
+import { StatusBar } from 'expo-status-bar'
 import { HeroUINativeProvider } from 'heroui-native/provider'
+import type { PropsWithChildren, ReactNode } from 'react'
 import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import type { PropsWithChildren, ReactNode } from 'react'
+import { Uniwind } from 'uniwind'
 
 import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
-import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'App', uri: 'app://app' }
-const queryClient = new QueryClient()
+// TailSweep is dark-only.
+Uniwind.setTheme('dark')
+
+/** Shown by the wallet during authorization. `tailsweep://` is the app's own deep-link scheme. */
+const identity: AppIdentity = { name: 'TailSweep', uri: 'tailsweep://app' }
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
+})
 const clusterConfig = createClusterProps()
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -33,9 +40,9 @@ function AppWalletProviders({ children }: PropsWithChildren) {
 
   return (
     <MobileWalletProvider cluster={cluster} identity={identity}>
-      <View className="flex-1 bg-white dark:bg-black">
+      <View className="flex-1 bg-base">
         {children}
-        <ShellUiThemeStatusBar />
+        <StatusBar style="light" />
       </View>
     </MobileWalletProvider>
   )

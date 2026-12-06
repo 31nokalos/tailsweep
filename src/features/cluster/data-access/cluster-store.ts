@@ -37,28 +37,16 @@ interface StoredClusterState {
 
 const DEFAULT_CLUSTER_ID = 'solana:devnet' as SolanaClusterId
 
-export const DEFAULT_CLUSTERS = [
-  {
-    id: 'solana:devnet' as SolanaClusterId,
-    label: 'Devnet',
-    url: 'https://api.devnet.solana.com',
-  },
-  {
-    id: 'solana:testnet' as SolanaClusterId,
-    label: 'Testnet',
-    url: 'https://api.testnet.solana.com',
-  },
-  {
-    id: 'solana:localnet' as SolanaClusterId,
-    label: 'Localhost',
-    url: '',
-  },
-  {
-    id: 'solana:mainnet' as SolanaClusterId,
-    label: 'Mainnet',
-    url: '',
-  },
-] as const satisfies readonly Omit<AppCluster, 'isEnabled'>[]
+export const MAINNET_PUBLIC_RPC = 'https://api.mainnet-beta.solana.com'
+/** Local test validator, reachable from the emulator via `adb reverse tcp:8899 tcp:8899`. */
+export const LOCALNET_RPC = 'http://localhost:8899'
+
+/** Devnet is the default (judges test with Fake Wallet there). Localnet only exists in dev builds. */
+export const DEFAULT_CLUSTERS: readonly Omit<AppCluster, 'isEnabled'>[] = [
+  { id: 'solana:devnet' as SolanaClusterId, label: 'Devnet', url: 'https://api.devnet.solana.com' },
+  { id: 'solana:mainnet' as SolanaClusterId, label: 'Mainnet', url: MAINNET_PUBLIC_RPC },
+  ...(__DEV__ ? [{ id: 'solana:localnet' as SolanaClusterId, label: 'Localnet (dev)', url: LOCALNET_RPC }] : []),
+]
 
 function createAppCluster(cluster: Omit<AppCluster, 'isEnabled'>): AppCluster {
   const url = cluster.url.trim()

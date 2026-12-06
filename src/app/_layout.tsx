@@ -1,62 +1,29 @@
 import '../global.css'
 
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { Tabs } from 'expo-router/js-tabs'
+import { Stack } from 'expo-router/stack'
+
 import { AppProviders } from '@/features/core/data-access/app-providers'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { colors } from '@/ui/theme'
 
 export default function Layout() {
   return (
     <AppProviders>
-      <AppTabs />
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          headerTitleStyle: { color: colors.text, fontWeight: '700' },
+          animation: 'slide_from_right',
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'TailSweep' }} />
+        <Stack.Screen name="watch/[address]" options={{ title: 'Wallet health' }} />
+        <Stack.Screen name="token/[account]" options={{ title: 'Token' }} />
+        <Stack.Screen name="sweep" options={{ title: 'Sweep' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      </Stack>
     </AppProviders>
-  )
-}
-
-function AppTabs() {
-  const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
-
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor },
-        tabBarActiveTintColor: tintColor,
-        tabBarHideOnKeyboard: true,
-        tabBarInactiveTintColor: mutedColor,
-        tabBarStyle: {
-          backgroundColor,
-          borderTopColor: isDark ? '#1F2937' : '#E5E7EB',
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="(wallet)"
-        options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'wallet' : 'wallet-outline'} size={size} />
-          ),
-          title: 'Wallet',
-        }}
-      />
-      <Tabs.Screen
-        name="tools"
-        options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'construct' : 'construct-outline'} size={size} />
-          ),
-          title: 'Tools',
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'settings' : 'settings-outline'} size={size} />
-          ),
-          title: 'Settings',
-        }}
-      />
-    </Tabs>
   )
 }

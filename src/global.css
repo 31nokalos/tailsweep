@@ -3,3 +3,44 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/* TailSweep palette – deep green-black with an emerald accent */
+@theme {
+  --color-base: #070d0b;
+  --color-card: #0e1815;
+  --color-card2: #13211c;
+  --color-line: #1c2e27;
+  --color-fg: #ecf7f2;
+  --color-dim: #8aa399;
+  --color-faint: #5d7469;
+  --color-brand: #10b981;
+  --color-brand2: #34d399;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --background: #070d0b;
+      --foreground: #ecf7f2;
+      --surface: #0e1815;
+      --surface-foreground: #ecf7f2;
+      --surface-secondary: #13211c;
+      --surface-tertiary: #182a23;
+      --overlay: #0e1815;
+      --overlay-foreground: #ecf7f2;
+      --muted: #8aa399;
+      --default: #16241f;
+      --default-foreground: #ecf7f2;
+      --accent: #10b981;
+      --accent-foreground: #03130d;
+      --field-background: #0e1815;
+      --field-foreground: #ecf7f2;
+      --field-placeholder: #5d7469;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --border: #1c2e27;
+      --separator: #24392f;
+    }
+  }
+}
